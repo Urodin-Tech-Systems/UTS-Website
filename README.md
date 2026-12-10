@@ -6,7 +6,7 @@ The official corporate website and content-management platform for Urodin Tech S
 
 ## Project Status
 
-- Current stage: Project initiation and repository foundation.
+- Current stage: Documentation baseline and application foundation.
 - Project Plan: Version 1.1 — Approved.
 - SRS & Technical Architecture: Version 1.0 — Approved.
 - Implementation: Not yet started.
@@ -53,6 +53,7 @@ Customer portals, public registration, payments, e-commerce, subscription billin
 ## Repository Structure
 
 - `docs/` — Project documentation and architecture decisions.
+- `docs/baseline/` — Approved Project Plan and SRS baselines.
 - `docs/decisions/` — Architecture Decision Records.
 - `README.md` — Repository overview and project status.
 
