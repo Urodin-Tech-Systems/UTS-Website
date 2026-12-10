@@ -1,4 +1,4 @@
-﻿# ADR-NNNN: Decision title
+# ADR-NNNN: Decision title
 
 - **Status:** Proposed / Accepted / Superseded / Deprecated
 - **Date:** YYYY-MM-DD

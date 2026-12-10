@@ -1,4 +1,4 @@
-﻿# Project Documentation
+# Project Documentation
 
 This directory contains the approved project baselines and architecture decision records for the UTS Corporate Website.
 
