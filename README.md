@@ -1,0 +1,69 @@
+﻿# Urodin Tech Systems — Corporate Website
+
+**Innovating Tomorrow, Empowering Business Today!!!!**
+
+The official corporate website and content-management platform for Urodin Tech Systems (UTS).
+
+## Project Status
+
+- Current stage: Project initiation and repository foundation.
+- Project Plan: Version 1.1 — Approved.
+- SRS & Technical Architecture: Version 1.0 — Approved.
+- Implementation: Not yet started.
+
+This repository establishes the project documentation, governance and development conventions. It is not a deployed or production-ready website.
+
+## Purpose
+
+The platform will establish a credible UTS digital presence, communicate approved company capabilities, present services and proprietary products, support business development, and provide a protected CMS for authorised administrators.
+
+## Approved Technology Direction
+
+- Next.js App Router
+- React and TypeScript
+- Payload CMS
+- PostgreSQL with Payload PostgreSQL adapter / Drizzle
+- Tailwind CSS
+- Payload Lexical
+- Zod
+- Next.js Server Actions and Route Handlers
+- Sharp
+- Vitest and Playwright
+- ESLint and Prettier
+- pnpm
+- GitHub Actions
+- Containerised deployment
+
+Compatible dependency versions will be selected during implementation and recorded in the package manifest and lockfile.
+
+## Initial Release Scope
+
+- Public corporate website and responsive navigation.
+- About, services, products, innovation, projects, partnerships, insights and contact sections.
+- Business enquiry forms and enquiry administration.
+- Approved downloadable corporate documents.
+- Payload CMS administration and role-based access.
+- Controlled content review and publication.
+- CMS-managed navigation and media.
+- SEO metadata, sitemap and robots controls.
+- Testing, CI/CD, deployment and operational documentation.
+
+Customer portals, public registration, payments, e-commerce, subscription billing, full CRM/helpdesk, native applications and automated hosting provisioning are outside the initial release unless separately approved.
+
+## Repository Structure
+
+- `docs/` — Project documentation and architecture decisions.
+- `docs/decisions/` — Architecture Decision Records.
+- `README.md` — Repository overview and project status.
+
+## Project Governance
+
+The approved Project Plan and SRS define the project baseline. Material changes require documented justification and project-owner approval.
+
+The internal UTS Corporate Business Plan is not part of this public repository. Public content must be based on verified and approved corporate information.
+
+## Development
+
+Implementation will begin only after the documentation baseline, repository foundation and development environment have been reviewed.
+
+See `CONTRIBUTING.md` for development conventions once implementation begins.
