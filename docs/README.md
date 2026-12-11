@@ -4,16 +4,17 @@ This directory contains the approved project baselines and architecture decision
 
 ## Controlling Documents
 
-| Document | Version | Role |
-|---|---|---|
-| [Corporate Website Project Plan](baseline/UTS-Website-Project-Plan-v1.1.md) | 1.1 | Approved project direction, objectives, audiences, information architecture, governance and delivery stages. |
-| [SRS & Technical Architecture](baseline/UTS-Website-SRS-and-Technical-Architecture-v1.0.md) | 1.0 | Requirements, approved architecture, data model, security, deployment, testing and acceptance baseline. |
+| Document                                                                                    | Version | Role                                                                                                         |
+| ------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------ |
+| [Corporate Website Project Plan](baseline/UTS-Website-Project-Plan-v1.1.md)                 | 1.1     | Approved project direction, objectives, audiences, information architecture, governance and delivery stages. |
+| [SRS & Technical Architecture](baseline/UTS-Website-SRS-and-Technical-Architecture-v1.0.md) | 1.0     | Requirements, approved architecture, data model, security, deployment, testing and acceptance baseline.      |
 
 See `baseline/README.md` for the edits made when these were incorporated and the confidentiality review.
 
 ## Supporting Records
 
 - `baseline-review.md`: inconsistencies found in the baselines and how each is handled.
+- `development-setup.md`: Windows set-up, daily commands and troubleshooting.
 - `decision-log.md`: project-owner decisions affecting content, scope and implementation.
 
 The Corporate Business Plan 2027–2030 is an internal governing document and is intentionally not stored in this public repository. Use only approved, evidence-supported public-facing content derived from it.
@@ -24,6 +25,8 @@ The Corporate Business Plan 2027–2030 is an internal governing document and is
 - `decisions/0001-integrated-application-architecture.md`
 - `decisions/0002-media-storage-strategy.md`
 - `decisions/0003-domain-hosting-and-provider-commitments.md`
+- `decisions/0004-development-environment-and-tooling.md`
+- `decisions/0005-continuous-integration.md`
 
 ## Document Governance
 

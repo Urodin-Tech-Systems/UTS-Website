@@ -55,3 +55,7 @@ Thumbs.db
 *.tmp
 *.swp
 *.swo
+
+# Next.js / TypeScript generated
+next-env.d.ts
+*.tsbuildinfo

@@ -1,0 +1,41 @@
+@import 'tailwindcss';
+
+/*
+ * UTS brand tokens. Values are the working palette from the project context
+ * (derived from the December 2026 flyer); refine here if the palette is revised.
+ *
+ * Measured WCAG contrast (ratio):
+ *   white on navy 18.3 | white on corporate-blue 13.2 | white on electric 6.4
+ *   navy on cyan 11.3  | navy on light-blue 13.2      | navy on cyan-blue 8.4
+ *   white on cyan 1.6 (FAIL)  | white on cyan-blue 2.2 (FAIL)
+ * Rule: never set cyan or cyan-blue text on white. Use them as accents on navy,
+ * or as fills carrying navy text.
+ */
+@theme {
+  --color-navy: #001040;
+  --color-corporate-blue: #003060;
+  --color-cyan: #20e0f0;
+  --color-electric: #0060b0;
+  --color-cyan-blue: #00c0e0;
+  --color-light-blue: #c0e0f0;
+
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    'Noto Sans', sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    @apply bg-white text-navy antialiased;
+    font-family: var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-electric);
+    outline-offset: 2px;
+  }
+}

@@ -9,9 +9,9 @@ The official corporate website and content-management platform for Urodin Tech S
 - Current stage: Documentation baseline and application foundation.
 - Project Plan: Version 1.1 — Approved.
 - SRS & Technical Architecture: Version 1.0 — Approved.
-- Implementation: Not yet started.
+- Implementation: Application foundation in place (Next.js, Payload CMS, PostgreSQL, Tailwind, tests and CI). The CMS content model and public website are not yet built.
 
-This repository establishes the project documentation, governance and development conventions. It is not a deployed or production-ready website.
+This repository is a work in progress. It is not a deployed or production-ready website, and the placeholder home page is not indexable.
 
 ## Purpose
 
@@ -34,7 +34,7 @@ The platform will establish a credible UTS digital presence, communicate approve
 - GitHub Actions
 - Containerised deployment
 
-Compatible dependency versions will be selected during implementation and recorded in the package manifest and lockfile.
+Exact dependency versions are pinned in `package.json` and `pnpm-lock.yaml`. The version policy is recorded in `docs/decisions/0004-development-environment-and-tooling.md`.
 
 ## Initial Release Scope
 
@@ -52,10 +52,13 @@ Customer portals, public registration, payments, e-commerce, subscription billin
 
 ## Repository Structure
 
-- `docs/` — Project documentation and architecture decisions.
+- `src/` — Application source (public site, Payload configuration, collections, shared libraries).
+- `tests/` — Unit, integration and end-to-end tests.
+- `scripts/` — Controlled operational scripts (for example administrator creation).
+- `docs/` — Project documentation, setup guide and architecture decisions.
 - `docs/baseline/` — Approved Project Plan and SRS baselines.
 - `docs/decisions/` — Architecture Decision Records.
-- `README.md` — Repository overview and project status.
+- `.github/workflows/` — Continuous integration.
 
 ## Project Governance
 
@@ -65,6 +68,8 @@ The internal UTS Corporate Business Plan is not part of this public repository. 
 
 ## Development
 
-Implementation will begin only after the documentation baseline, repository foundation and development environment have been reviewed.
+Set-up instructions for Windows (PowerShell, Docker Desktop, VS Code) are in `docs/development-setup.md`.
 
-See `CONTRIBUTING.md` for development conventions once implementation begins.
+Common commands: `pnpm dev`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build`.
+
+See `CONTRIBUTING.md` for development conventions.
