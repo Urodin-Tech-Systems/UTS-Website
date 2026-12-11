@@ -1,4 +1,4 @@
-﻿# Project Documentation
+# Project Documentation
 
 This directory contains the approved project baselines and architecture decision records for the UTS Corporate Website.
 
@@ -6,8 +6,15 @@ This directory contains the approved project baselines and architecture decision
 
 | Document | Version | Role |
 |---|---|---|
-| Corporate Website Project Plan | 1.1 | Approved project direction, objectives, audiences, information architecture, governance and delivery stages. |
-| SRS & Technical Architecture | 1.0 | Requirements, approved architecture, data model, security, deployment, testing and acceptance baseline. |
+| [Corporate Website Project Plan](baseline/UTS-Website-Project-Plan-v1.1.md) | 1.1 | Approved project direction, objectives, audiences, information architecture, governance and delivery stages. |
+| [SRS & Technical Architecture](baseline/UTS-Website-SRS-and-Technical-Architecture-v1.0.md) | 1.0 | Requirements, approved architecture, data model, security, deployment, testing and acceptance baseline. |
+
+See `baseline/README.md` for the edits made when these were incorporated and the confidentiality review.
+
+## Supporting Records
+
+- `baseline-review.md`: inconsistencies found in the baselines and how each is handled.
+- `decision-log.md`: project-owner decisions affecting content, scope and implementation.
 
 The Corporate Business Plan 2027–2030 is an internal governing document and is intentionally not stored in this public repository. Use only approved, evidence-supported public-facing content derived from it.
 
@@ -15,6 +22,8 @@ The Corporate Business Plan 2027–2030 is an internal governing document and is
 
 - `decisions/0000-adr-template.md`
 - `decisions/0001-integrated-application-architecture.md`
+- `decisions/0002-media-storage-strategy.md`
+- `decisions/0003-domain-hosting-and-provider-commitments.md`
 
 ## Document Governance
 

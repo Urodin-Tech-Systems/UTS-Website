@@ -1,4 +1,4 @@
-﻿# Contributing to UTS Corporate Website
+# Contributing to UTS Corporate Website
 
 Thank you for contributing to the Urodin Tech Systems corporate website.
 

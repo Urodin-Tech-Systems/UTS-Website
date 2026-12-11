@@ -1,4 +1,4 @@
-﻿# ADR-0001: Integrated Next.js and Payload Application
+# ADR-0001: Integrated Next.js and Payload Application
 
 - **Status:** Accepted
 - **Date:** 2026-12-10
