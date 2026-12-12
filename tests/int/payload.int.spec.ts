@@ -26,7 +26,11 @@ describe('Payload foundation', () => {
     await expect(
       payload.create({
         collection: 'users',
-        data: { email: 'anonymous-attempt@example.test', password: 'not-a-real-password-123' },
+        data: {
+          email: 'anonymous-attempt@example.test',
+          password: 'not-a-real-password-123',
+          role: 'super-admin',
+        },
         overrideAccess: false,
       }),
     ).rejects.toMatchObject({ name: 'Forbidden', status: 403 })

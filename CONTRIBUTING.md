@@ -60,4 +60,4 @@ Architecture changes must be recorded as Architecture Decision Records under `do
 
 ## Current Project Stage
 
-The repository is currently establishing its documentation and development foundation. Application implementation has not yet started.
+The documentation baseline and application foundation are in place (Next.js, Payload CMS, PostgreSQL, Tailwind, tests and CI). The CMS content model and the public website are not built yet; see the Project Status section of `README.md`.

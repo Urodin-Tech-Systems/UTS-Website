@@ -68,6 +68,16 @@ export interface Config {
   blocks: {};
   collections: {
     users: User;
+    pages: Page;
+    services: Service;
+    products: Product;
+    projects: Project;
+    posts: Post;
+    navigation: Navigation;
+    media: Media;
+    enquiries: Enquiry;
+    redirects: Redirect;
+    'audit-logs': AuditLog;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -76,6 +86,16 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
+    pages: PagesSelect<false> | PagesSelect<true>;
+    services: ServicesSelect<false> | ServicesSelect<true>;
+    products: ProductsSelect<false> | ProductsSelect<true>;
+    projects: ProjectsSelect<false> | ProjectsSelect<true>;
+    posts: PostsSelect<false> | PostsSelect<true>;
+    navigation: NavigationSelect<false> | NavigationSelect<true>;
+    media: MediaSelect<false> | MediaSelect<true>;
+    enquiries: EnquiriesSelect<false> | EnquiriesSelect<true>;
+    redirects: RedirectsSelect<false> | RedirectsSelect<true>;
+    'audit-logs': AuditLogsSelect<false> | AuditLogsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -85,8 +105,12 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    'site-settings': SiteSetting;
+  };
+  globalsSelect: {
+    'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+  };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
@@ -121,6 +145,18 @@ export interface UserAuthOperations {
  */
 export interface User {
   id: number;
+  /**
+   * Display name shown in the CMS. May be edited by the account holder.
+   */
+  name?: string | null;
+  /**
+   * Access level for this administrator (SRS §3). Only Super Administrators and Administrators may set this; Administrators cannot assign the Super Administrator role.
+   */
+  role: 'super-admin' | 'admin' | 'editor' | 'author' | 'enquiry-manager';
+  /**
+   * Untick to suspend this administrator: login is refused and all access helpers grant no privileges. Only user administrators may change this.
+   */
+  isActive?: boolean | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -140,6 +176,486 @@ export interface User {
     | null;
   password?: string | null;
   collection: 'users';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages".
+ */
+export interface Page {
+  id: number;
+  title: string;
+  /**
+   * URL slug. Leave to auto-generate from the title, then adjust if needed.
+   */
+  slug?: string | null;
+  /**
+   * Short summary used in listings and search results.
+   */
+  summary?: string | null;
+  /**
+   * Main content.
+   */
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Featured image (approved media asset).
+   */
+  featuredImage?: (number | null) | Media;
+  /**
+   * Draft → In Review → Published → Archived. Only Super Administrators and Editors may publish.
+   */
+  status: 'draft' | 'in-review' | 'published' | 'archived';
+  createdBy?: (number | null) | User;
+  seo?: {
+    metaTitle?: string | null;
+    metaDescription?: string | null;
+    canonicalUrl?: string | null;
+    ogImage?: (number | null) | Media;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  title: string;
+  /**
+   * Alternative text for accessibility (WCAG 2.2 AA target, Â§5.5).
+   */
+  alt: string;
+  caption?: string | null;
+  credit?: string | null;
+  /**
+   * Draft → In Review → Published → Archived. Only Super Administrators and Editors may publish.
+   */
+  status: 'draft' | 'in-review' | 'published' | 'archived';
+  createdBy?: (number | null) | User;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "services".
+ */
+export interface Service {
+  id: number;
+  title: string;
+  /**
+   * URL slug. Leave to auto-generate from the title, then adjust if needed.
+   */
+  slug?: string | null;
+  /**
+   * Short summary used in listings and search results.
+   */
+  summary?: string | null;
+  /**
+   * Main content.
+   */
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Featured image (approved media asset).
+   */
+  featuredImage?: (number | null) | Media;
+  /**
+   * Draft → In Review → Published → Archived. Only Super Administrators and Editors may publish.
+   */
+  status: 'draft' | 'in-review' | 'published' | 'archived';
+  createdBy?: (number | null) | User;
+  seo?: {
+    metaTitle?: string | null;
+    metaDescription?: string | null;
+    canonicalUrl?: string | null;
+    ogImage?: (number | null) | Media;
+  };
+  /**
+   * Display ordering within the services catalogue (SVC-004).
+   */
+  order?: number | null;
+  /**
+   * Optional qualifying note shown after the main content (for example, solution scope caveats).
+   */
+  note?: string | null;
+  /**
+   * Call-to-action label used on cards linking to this service.
+   */
+  linkLabel?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "products".
+ */
+export interface Product {
+  id: number;
+  title: string;
+  /**
+   * URL slug. Leave to auto-generate from the title, then adjust if needed.
+   */
+  slug?: string | null;
+  /**
+   * Short summary used in listings and search results.
+   */
+  summary?: string | null;
+  /**
+   * Main content.
+   */
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Featured image (approved media asset).
+   */
+  featuredImage?: (number | null) | Media;
+  /**
+   * Draft → In Review → Published → Archived. Only Super Administrators and Editors may publish.
+   */
+  status: 'draft' | 'in-review' | 'published' | 'archived';
+  createdBy?: (number | null) | User;
+  seo?: {
+    metaTitle?: string | null;
+    metaDescription?: string | null;
+    canonicalUrl?: string | null;
+    ogImage?: (number | null) | Media;
+  };
+  /**
+   * Category line shown under the product name (for example, platform type).
+   */
+  productCategory?: string | null;
+  /**
+   * Current technology foundation, as verified in the product repository.
+   */
+  technologyFoundation?: string | null;
+  /**
+   * Evidence-based statement of the current development position. Never advertise planned features as implemented.
+   */
+  developmentPosition?: string | null;
+  /**
+   * Design principles, one per line.
+   */
+  designPrinciples?: string | null;
+  /**
+   * Qualifying note displayed prominently on the product page.
+   */
+  importantNote?: string | null;
+  /**
+   * Corporate communication status only (SRS §9.5). Must reflect actual maturity; never implies general availability.
+   */
+  availabilityStatus:
+    | 'concept'
+    | 'in-development'
+    | 'pilot'
+    | 'release-candidate'
+    | 'available'
+    | 'enterprise-deployment'
+    | 'maintenance';
+  /**
+   * Key capabilities, one per line. Describe only implemented capability.
+   */
+  features?: string | null;
+  /**
+   * Intended customer segments.
+   */
+  intendedSegments?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "projects".
+ */
+export interface Project {
+  id: number;
+  title: string;
+  /**
+   * URL slug. Leave to auto-generate from the title, then adjust if needed.
+   */
+  slug?: string | null;
+  /**
+   * Short summary used in listings and search results.
+   */
+  summary?: string | null;
+  /**
+   * Main content.
+   */
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Featured image (approved media asset).
+   */
+  featuredImage?: (number | null) | Media;
+  /**
+   * Draft → In Review → Published → Archived. Only Super Administrators and Editors may publish.
+   */
+  status: 'draft' | 'in-review' | 'published' | 'archived';
+  createdBy?: (number | null) | User;
+  seo?: {
+    metaTitle?: string | null;
+    metaDescription?: string | null;
+    canonicalUrl?: string | null;
+    ogImage?: (number | null) | Media;
+  };
+  /**
+   * Category shown on the card, for example "Business Information Systems | Completed".
+   */
+  projectCategory?: string | null;
+  /**
+   * Status label, for example "Completed solution" or "Historical reference".
+   */
+  projectStatusLabel?: string | null;
+  /**
+   * Technology used (for example, Microsoft Excel or WordPress).
+   */
+  technology?: string | null;
+  /**
+   * Only publish with permission (POR-005). Tick the confirmation before publishing.
+   */
+  clientName?: string | null;
+  /**
+   * Confirmed: permission exists to publish the client name/logo and outcomes.
+   */
+  clientPermissionConfirmed?: boolean | null;
+  /**
+   * Documented, verified outcomes only (POR-004).
+   */
+  outcomeSummary?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "posts".
+ */
+export interface Post {
+  id: number;
+  title: string;
+  /**
+   * URL slug. Leave to auto-generate from the title, then adjust if needed.
+   */
+  slug?: string | null;
+  /**
+   * Short summary used in listings and search results.
+   */
+  summary?: string | null;
+  /**
+   * Main content.
+   */
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Featured image (approved media asset).
+   */
+  featuredImage?: (number | null) | Media;
+  /**
+   * Draft → In Review → Published → Archived. Only Super Administrators and Editors may publish.
+   */
+  status: 'draft' | 'in-review' | 'published' | 'archived';
+  createdBy?: (number | null) | User;
+  seo?: {
+    metaTitle?: string | null;
+    metaDescription?: string | null;
+    canonicalUrl?: string | null;
+    ogImage?: (number | null) | Media;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "navigation".
+ */
+export interface Navigation {
+  id: number;
+  label: string;
+  /**
+   * URL slug. Leave to auto-generate from the title, then adjust if needed.
+   */
+  slug?: string | null;
+  linkType: 'page' | 'external' | 'anchor';
+  /**
+   * Destination page (linkType: Internal page).
+   */
+  page?: (number | null) | Page;
+  /**
+   * Destination URL or anchor (linkType: External URL / Anchor).
+   */
+  url?: string | null;
+  /**
+   * Parent menu item for nested dropdowns.
+   */
+  parent?: (number | null) | Navigation;
+  order: number;
+  openInNewTab?: boolean | null;
+  /**
+   * Draft → In Review → Published → Archived. Only Super Administrators and Editors may publish.
+   */
+  status: 'draft' | 'in-review' | 'published' | 'archived';
+  createdBy?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "enquiries".
+ */
+export interface Enquiry {
+  id: number;
+  /**
+   * Server-generated reference (ENQ model Â§9.7).
+   */
+  reference?: string | null;
+  name: string;
+  organisation?: string | null;
+  email: string;
+  phone?: string | null;
+  category:
+    | 'general'
+    | 'service-request'
+    | 'product-enquiry'
+    | 'partnership'
+    | 'procurement'
+    | 'other'
+    | 'business-management-systems'
+    | 'software-development'
+    | 'website-development'
+    | 'it-infrastructure'
+    | 'systems-integration'
+    | 'technology-advisory'
+    | 'opspilot'
+    | 'mova';
+  subject: string;
+  message: string;
+  status: 'new' | 'in-review' | 'in-progress' | 'responded' | 'closed' | 'spam';
+  assignedTo?: (number | null) | User;
+  /**
+   * Internal only. Never exposed to public API responses (Â§9.7).
+   */
+  internalNotes?: string | null;
+  website?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "redirects".
+ */
+export interface Redirect {
+  id: number;
+  /**
+   * Source path, e.g. /old-page (leading slash, no domain).
+   */
+  fromPath: string;
+  /**
+   * Destination path or URL.
+   */
+  toPath: string;
+  type: 'temporary' | 'permanent';
+  isActive?: boolean | null;
+  createdBy?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-logs".
+ */
+export interface AuditLog {
+  id: number;
+  /**
+   * create | update | delete
+   */
+  action: string;
+  actor?: (number | null) | User;
+  /**
+   * Role of the actor at the time of the action.
+   */
+  actorRole?: string | null;
+  entitySlug: string;
+  entityId?: string | null;
+  /**
+   * Material change summary (e.g. status transition). No secrets, no enquiry bodies.
+   */
+  details?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -164,10 +680,51 @@ export interface PayloadKv {
  */
 export interface PayloadLockedDocument {
   id: number;
-  document?: {
-    relationTo: 'users';
-    value: number | User;
-  } | null;
+  document?:
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null)
+    | ({
+        relationTo: 'pages';
+        value: number | Page;
+      } | null)
+    | ({
+        relationTo: 'services';
+        value: number | Service;
+      } | null)
+    | ({
+        relationTo: 'products';
+        value: number | Product;
+      } | null)
+    | ({
+        relationTo: 'projects';
+        value: number | Project;
+      } | null)
+    | ({
+        relationTo: 'posts';
+        value: number | Post;
+      } | null)
+    | ({
+        relationTo: 'navigation';
+        value: number | Navigation;
+      } | null)
+    | ({
+        relationTo: 'media';
+        value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'enquiries';
+        value: number | Enquiry;
+      } | null)
+    | ({
+        relationTo: 'redirects';
+        value: number | Redirect;
+      } | null)
+    | ({
+        relationTo: 'audit-logs';
+        value: number | AuditLog;
+      } | null);
   globalSlug?: string | null;
   user: {
     relationTo: 'users';
@@ -215,6 +772,9 @@ export interface PayloadMigration {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  name?: T;
+  role?: T;
+  isActive?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -232,6 +792,227 @@ export interface UsersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages_select".
+ */
+export interface PagesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  summary?: T;
+  body?: T;
+  featuredImage?: T;
+  status?: T;
+  createdBy?: T;
+  seo?:
+    | T
+    | {
+        metaTitle?: T;
+        metaDescription?: T;
+        canonicalUrl?: T;
+        ogImage?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "services_select".
+ */
+export interface ServicesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  summary?: T;
+  body?: T;
+  featuredImage?: T;
+  status?: T;
+  createdBy?: T;
+  seo?:
+    | T
+    | {
+        metaTitle?: T;
+        metaDescription?: T;
+        canonicalUrl?: T;
+        ogImage?: T;
+      };
+  order?: T;
+  note?: T;
+  linkLabel?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "products_select".
+ */
+export interface ProductsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  summary?: T;
+  body?: T;
+  featuredImage?: T;
+  status?: T;
+  createdBy?: T;
+  seo?:
+    | T
+    | {
+        metaTitle?: T;
+        metaDescription?: T;
+        canonicalUrl?: T;
+        ogImage?: T;
+      };
+  productCategory?: T;
+  technologyFoundation?: T;
+  developmentPosition?: T;
+  designPrinciples?: T;
+  importantNote?: T;
+  availabilityStatus?: T;
+  features?: T;
+  intendedSegments?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "projects_select".
+ */
+export interface ProjectsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  summary?: T;
+  body?: T;
+  featuredImage?: T;
+  status?: T;
+  createdBy?: T;
+  seo?:
+    | T
+    | {
+        metaTitle?: T;
+        metaDescription?: T;
+        canonicalUrl?: T;
+        ogImage?: T;
+      };
+  projectCategory?: T;
+  projectStatusLabel?: T;
+  technology?: T;
+  clientName?: T;
+  clientPermissionConfirmed?: T;
+  outcomeSummary?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "posts_select".
+ */
+export interface PostsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  summary?: T;
+  body?: T;
+  featuredImage?: T;
+  status?: T;
+  createdBy?: T;
+  seo?:
+    | T
+    | {
+        metaTitle?: T;
+        metaDescription?: T;
+        canonicalUrl?: T;
+        ogImage?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "navigation_select".
+ */
+export interface NavigationSelect<T extends boolean = true> {
+  label?: T;
+  slug?: T;
+  linkType?: T;
+  page?: T;
+  url?: T;
+  parent?: T;
+  order?: T;
+  openInNewTab?: T;
+  status?: T;
+  createdBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media_select".
+ */
+export interface MediaSelect<T extends boolean = true> {
+  title?: T;
+  alt?: T;
+  caption?: T;
+  credit?: T;
+  status?: T;
+  createdBy?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "enquiries_select".
+ */
+export interface EnquiriesSelect<T extends boolean = true> {
+  reference?: T;
+  name?: T;
+  organisation?: T;
+  email?: T;
+  phone?: T;
+  category?: T;
+  subject?: T;
+  message?: T;
+  status?: T;
+  assignedTo?: T;
+  internalNotes?: T;
+  website?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "redirects_select".
+ */
+export interface RedirectsSelect<T extends boolean = true> {
+  fromPath?: T;
+  toPath?: T;
+  type?: T;
+  isActive?: T;
+  createdBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-logs_select".
+ */
+export interface AuditLogsSelect<T extends boolean = true> {
+  action?: T;
+  actor?: T;
+  actorRole?: T;
+  entitySlug?: T;
+  entityId?: T;
+  details?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -272,6 +1053,110 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings".
+ */
+export interface SiteSetting {
+  id: number;
+  company?: {
+    name?: string | null;
+    legalName?: string | null;
+    tagline?: string | null;
+    description?: string | null;
+  };
+  header?: {
+    logo?: (number | null) | Media;
+    announcement?: string | null;
+  };
+  footer?: {
+    copyrightText?: string | null;
+    footerNote?: string | null;
+  };
+  contact?: {
+    email?: string | null;
+    phone?: string | null;
+    address?: string | null;
+  };
+  social?: {
+    linkedin?: string | null;
+    facebook?: string | null;
+    instagram?: string | null;
+    x?: string | null;
+    youtube?: string | null;
+  };
+  seo?: {
+    defaultMetaTitle?: string | null;
+    defaultMetaDescription?: string | null;
+    ogImage?: (number | null) | Media;
+  };
+  homepage?: {
+    heroTitle?: string | null;
+    heroSummary?: string | null;
+    heroImage?: (number | null) | Media;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings_select".
+ */
+export interface SiteSettingsSelect<T extends boolean = true> {
+  company?:
+    | T
+    | {
+        name?: T;
+        legalName?: T;
+        tagline?: T;
+        description?: T;
+      };
+  header?:
+    | T
+    | {
+        logo?: T;
+        announcement?: T;
+      };
+  footer?:
+    | T
+    | {
+        copyrightText?: T;
+        footerNote?: T;
+      };
+  contact?:
+    | T
+    | {
+        email?: T;
+        phone?: T;
+        address?: T;
+      };
+  social?:
+    | T
+    | {
+        linkedin?: T;
+        facebook?: T;
+        instagram?: T;
+        x?: T;
+        youtube?: T;
+      };
+  seo?:
+    | T
+    | {
+        defaultMetaTitle?: T;
+        defaultMetaDescription?: T;
+        ogImage?: T;
+      };
+  homepage?:
+    | T
+    | {
+        heroTitle?: T;
+        heroSummary?: T;
+        heroImage?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
