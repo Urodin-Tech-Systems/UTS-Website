@@ -9,7 +9,13 @@
  *
  * Credentials are read from the environment only and are never stored in the repository.
  * The script refuses to run if the email already exists, and never prints the password.
- * Roles are added in the CMS phase; this script will then assign the Super Administrator role.
+ *
+ * It provisions the first Super Administrator only: it refuses to run when a
+ * Super Administrator already exists. Further accounts — including any
+ * additional Super Administrators — must be created by an authenticated
+ * Super Administrator inside the CMS. Run this before the admin URL is
+ * reachable by anyone else, so Payload's first-user registration window is
+ * never exposed (SRS §10.4).
  */
 import { getPayload } from 'payload'
 
@@ -40,13 +46,26 @@ async function main() {
     throw new Error(`A user with email ${email} already exists. Nothing was changed.`)
   }
 
+  const superAdmins = await payload.find({
+    collection: 'users',
+    where: { role: { equals: 'super-admin' } },
+    limit: 1,
+    overrideAccess: true,
+  })
+  if (superAdmins.totalDocs > 0) {
+    throw new Error(
+      'A Super Administrator already exists. Nothing was changed; ' +
+        'create further users from inside the CMS while signed in as Super Administrator.',
+    )
+  }
+
   await payload.create({
     collection: 'users',
-    data: { email, password },
+    data: { email, password, role: 'super-admin' },
     overrideAccess: true,
   })
 
-  payload.logger.info(`Administrator created: ${email}`)
+  payload.logger.info(`Super Administrator created: ${email}`)
 }
 
 // Top-level await is required: `payload run` exits as soon as the imported module finishes

@@ -10,7 +10,8 @@ const nextConfig: NextConfig = {
   images: {
     // Media is served through Payload's file route until object storage is configured
     // (see docs/decisions/0002-media-storage-strategy.md).
-    localPatterns: [{ pathname: '/api/media/file/**' }],
+    // Official UTS logo in public/ is also served through the optimizer.
+    localPatterns: [{ pathname: '/api/media/file/**' }, { pathname: '/uts-logo.png' }],
   },
   webpack: (webpackConfig) => {
     webpackConfig.resolve.extensionAlias = {

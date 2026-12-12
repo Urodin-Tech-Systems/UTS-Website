@@ -1,16 +1,21 @@
 # Normalise text files
 * text=auto
+.gitattributes text eol=lf
 
 # Source and documentation
 *.md text eol=lf
 *.ts text eol=lf
 *.tsx text eol=lf
+*.mts text eol=lf
 *.js text eol=lf
 *.jsx text eol=lf
+*.mjs text eol=lf
 *.json text eol=lf
 *.yml text eol=lf
 *.yaml text eol=lf
 *.css text eol=lf
+*.scss text eol=lf
+.nvmrc text eol=lf
 *.html text eol=lf
 *.sh text eol=lf
 *.ps1 text eol=crlf

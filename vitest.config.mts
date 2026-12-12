@@ -9,5 +9,8 @@ export default defineConfig({
     include: ['tests/unit/**/*.spec.ts', 'tests/int/**/*.int.spec.ts'],
     testTimeout: 30000,
     hookTimeout: 60000,
+    // Integration suites share one Payload/PostgreSQL schema push on init;
+    // parallel inits race on enum creation. Few files — run them serially.
+    fileParallelism: false,
   },
 })

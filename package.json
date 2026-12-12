@@ -30,13 +30,17 @@
     "@payloadcms/db-postgres": "3.94.2",
     "@payloadcms/next": "3.94.2",
     "@payloadcms/richtext-lexical": "3.94.2",
+    "@payloadcms/storage-s3": "^3.94.2",
     "@payloadcms/ui": "3.94.2",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "graphql": "16.15.0",
     "next": "16.4.6",
     "payload": "3.94.2",
     "react": "19.2.9",
     "react-dom": "19.2.9",
-    "sharp": "0.35.4"
+    "sharp": "0.35.4",
+    "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
