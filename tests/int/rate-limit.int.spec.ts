@@ -15,6 +15,27 @@ describe('BR-10 database-backed rate limiting', () => {
 
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
+    // Payload requires the first CMS user in an empty database to be a Super
+    // Administrator. If a previous suite cleaned all users up, seed a
+    // disposable bootstrap super-admin first so the editor fixture below can
+    // be created regardless of run order or shared database state.
+    const existingUsers = await payload.find({
+      collection: 'users',
+      overrideAccess: true,
+      limit: 1,
+    })
+    if (existingUsers.totalDocs === 0) {
+      const bootstrap = await payload.create({
+        collection: 'users',
+        data: {
+          email: `ratelimit-bootstrap-${stamp}@example.test`,
+          password,
+          role: 'super-admin',
+        },
+        overrideAccess: true,
+      })
+      cleanup.push({ collection: 'users', id: bootstrap.id })
+    }
     loginUser = await payload.create({
       collection: 'users',
       data: { email: `ratelimit-login-${stamp}@example.test`, password, role: 'editor' },

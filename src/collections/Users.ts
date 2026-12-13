@@ -12,10 +12,18 @@ import {
   assertDeletableUser,
   assertNotLastSuperAdminDemotion,
   assertNotLastActiveSuperAdminSuspension,
+  assertOrganisationOwnerDesignation,
   assertRoleAssignmentAllowed,
   assertUserActive,
 } from '../access/guards'
-import { canManageUsers, getUserRole, isActiveUser, isAdmin, isSuperAdmin } from '../access/helpers'
+import {
+  canManageUsers,
+  getUserRole,
+  isActiveUser,
+  isAdmin,
+  isOrganisationOwnerUser,
+  isSuperAdmin,
+} from '../access/helpers'
 import {
   RATE_LIMIT_POLICIES,
   assertRateLimit,
@@ -132,6 +140,57 @@ export const Users: CollectionConfig = {
           isFirstUser,
         })
 
+        // Organisation Owner governance (2026-12-13): exactly one
+        // protected owner account exists. The designation is granted only
+        // by trusted provisioning (no actor) or the Owner themselves, can
+        // never be removed, and no other administrator may modify the
+        // Owner account at all. Actor ownership is re-read from the
+        // database so a stale session object cannot misrepresent it.
+        const original = originalDoc as Record<string, unknown> | undefined
+        const targetIsOwner = original?.isOrganisationOwner === true
+        let actorIsOwner = false
+        if (actor) {
+          if (isOrganisationOwnerUser(actor)) {
+            actorIsOwner = true
+          } else if (actor.id !== undefined && actor.id !== null) {
+            const freshActor = await req.payload.findByID({
+              collection: 'users',
+              id: actor.id,
+              depth: 0,
+              overrideAccess: true,
+              req,
+            })
+            actorIsOwner = isOrganisationOwnerUser(freshActor)
+          }
+        }
+        if (record.isOrganisationOwner !== undefined) {
+          let hasExistingOwner = false
+          if (record.isOrganisationOwner === true && !targetIsOwner) {
+            const owners = await req.payload.find({
+              collection: 'users',
+              where: { isOrganisationOwner: { equals: true } },
+              limit: 1,
+              depth: 0,
+              overrideAccess: true,
+              req,
+            })
+            hasExistingOwner = owners.totalDocs > 0
+          }
+          assertOrganisationOwnerDesignation({
+            actorPresent: Boolean(actor),
+            actorIsOwner,
+            currentIsOwner: original?.isOrganisationOwner,
+            nextIsOwner: record.isOrganisationOwner,
+            hasExistingOwner,
+          })
+        }
+        if (operation === 'update' && targetIsOwner && actor && !actorIsOwner) {
+          throw new APIError(
+            'The Organisation Owner account is protected and cannot be modified by another administrator.',
+            403,
+          )
+        }
+
         if (
           operation === 'update' &&
           (originalDoc as Record<string, unknown> | undefined)?.role === 'super-admin' &&
@@ -150,6 +209,7 @@ export const Users: CollectionConfig = {
             currentRole: 'super-admin',
             targetRole: record.role,
             superAdminCount: supers.totalDocs,
+            targetIsOwner,
           })
         }
 
@@ -177,6 +237,7 @@ export const Users: CollectionConfig = {
             targetIsActiveNow: (originalDoc as Record<string, unknown> | undefined)?.isActive,
             targetIsActiveNext: record.isActive,
             activeSuperAdminCount: activeSupers.totalDocs,
+            targetIsOwner,
           })
         }
 
@@ -212,6 +273,7 @@ export const Users: CollectionConfig = {
           targetId: id,
           targetRole,
           superAdminCount,
+          targetIsOwner: (target as { isOrganisationOwner?: unknown }).isOrganisationOwner === true,
         })
       },
       auditBeforeDelete('users'),
@@ -288,6 +350,20 @@ export const Users: CollectionConfig = {
         create: ({ req }) => !req.user || canManageUsers(req.user),
         read: ({ req }) => Boolean(req.user),
         update: ({ req }) => canManageUsers(req.user),
+      },
+    },
+    {
+      name: 'isOrganisationOwner',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        description:
+          'Permanent Organisation Owner designation: exactly one protected owner account exists. It is granted only by controlled first-owner provisioning and can never be removed in the CMS; the Owner account cannot be deleted, suspended or demoted.',
+      },
+      access: {
+        create: ({ req }) => !req.user || isOrganisationOwnerUser(req.user),
+        read: ({ req }) => Boolean(req.user),
+        update: () => false,
       },
     },
   ],

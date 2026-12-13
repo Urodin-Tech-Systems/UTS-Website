@@ -161,3 +161,15 @@ does not start with the bucket identity, protecting the globally unique
 fully atomic under high concurrency — and honours forwarded client-IP
 headers only when `RATE_LIMIT_TRUST_PROXY_HEADERS=true` behind a known
 trusted proxy. See `docs/development-setup.md` §11.
+
+## Organisation Owner governance (2026-12-13 final correction)
+
+There is exactly one permanent **Organisation Owner**: the account provisioned by `pnpm create:admin` at first setup, designated by the server-managed `isOrganisationOwner` attribute (never by email or display name, and never removable through the API). The Owner is a Super Administrator with additional protection:
+
+- The Owner account **cannot be deleted, suspended, demoted or deactivated** by any authenticated actor, including the Owner themselves (assertDeletableUser, assertNotLastSuperAdminDemotion, assertNotLastActiveSuperAdminSuspension with `targetIsOwner`). The single exception is the trusted server-side boundary (no actor, `overrideAccess: true` scripts/test cleanup), which already holds database credentials and is unreachable from the public API.
+- **No other administrator may modify the Owner account at all.** The Users `beforeChange` hook re-reads the actor from the database and refuses any update to the Owner by a non-owner actor; the designation can be granted only by trusted provisioning or the Owner when no owner exists, and a second designation is refused (`assertOrganisationOwnerDesignation`). The field is write-locked in the CMS (`update: () => false`).
+- **Additional Super Administrators** are delegated, revocable administrators: the Owner can promote, demote, suspend, reactivate and delete them, and suspending one revokes their existing sessions immediately (AUTH-007 hooks). They retain normal super-admin user-management powers over non-owner accounts but can never touch the Owner.
+- **Continuity:** while the Owner is active they satisfy the continuity requirement; the pre-existing last-active-super-admin guards (demotion/deletion/suspension) still protect the remaining additional Super Administrators from accidental lockout. Recovery from a lost owner remains a trusted operator procedure (database-level), never a public endpoint.
+- **Administrator** remains the delegated operational role: no super-admin assignment, no super-admin account management, no self-escalation. Editor/Author/Enquiry Manager restrictions are unchanged.
+
+Verified by unit tests (`tests/unit/access.spec.ts`), Local API integration tests (`tests/int/users-access.int.spec.ts`, including owner-protection attempts by an additional Super Administrator and by the Owner) and REST/GraphQL HTTP tests (`tests/int/http-authz.int.spec.ts`). First-owner provisioning remains `pnpm create:admin` (now stamps `isOrganisationOwner: true`; migration `20261213_172205_add_organisation_owner` adds the column, default `false`).

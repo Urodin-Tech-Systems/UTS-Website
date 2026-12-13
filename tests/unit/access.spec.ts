@@ -4,6 +4,7 @@ import {
   assertDeletableUser,
   assertNotLastSuperAdminDemotion,
   assertNotLastActiveSuperAdminSuspension,
+  assertOrganisationOwnerDesignation,
   assertRoleAssignmentAllowed,
   assertUserActive,
 } from '../../src/access/guards'
@@ -17,6 +18,7 @@ import {
   hasRole,
   isActiveUser,
   isContentContributor,
+  isOrganisationOwnerUser,
   isSelf,
   isSuperAdmin,
 } from '../../src/access/helpers'
@@ -271,6 +273,91 @@ describe('last-super-admin and deletion guards', () => {
         activeSuperAdminCount: 1,
       }),
     ).not.toThrow()
+  })
+
+  it('protects the Organisation Owner from demotion, suspension and deletion', () => {
+    const owner = { id: 99, role: 'super-admin', isOrganisationOwner: true }
+    expect(isOrganisationOwnerUser(owner)).toBe(true)
+    expect(isOrganisationOwnerUser(superAdmin)).toBe(false)
+    expect(isOrganisationOwnerUser(null)).toBe(false)
+    // Even with other super-admins present, the Owner is never demotable.
+    expect(() =>
+      assertNotLastSuperAdminDemotion({
+        currentRole: 'super-admin',
+        targetRole: 'admin',
+        superAdminCount: 3,
+        targetIsOwner: true,
+      }),
+    ).toThrow(/Organisation Owner/)
+    expect(() =>
+      assertNotLastActiveSuperAdminSuspension({
+        currentRole: 'super-admin',
+        targetIsActiveNow: true,
+        targetIsActiveNext: false,
+        activeSuperAdminCount: 3,
+        targetIsOwner: true,
+      }),
+    ).toThrow(/Organisation Owner/)
+    // Any authenticated actor — including another super-admin — is refused;
+    // only the trusted server-side boundary (actor undefined) may remove it.
+    expect(() =>
+      assertDeletableUser({
+        actor: superAdmin,
+        targetId: 99,
+        targetRole: 'super-admin',
+        superAdminCount: 3,
+        targetIsOwner: true,
+      }),
+    ).toThrow(/Organisation Owner/)
+    expect(() =>
+      assertDeletableUser({
+        actor: undefined,
+        targetId: 99,
+        targetRole: 'super-admin',
+        superAdminCount: 3,
+        targetIsOwner: true,
+      }),
+    ).not.toThrow()
+  })
+
+  it('enforces the single-owner designation invariant', () => {
+    // Trusted provisioning (no actor) may designate the first owner.
+    expect(() =>
+      assertOrganisationOwnerDesignation({
+        actorPresent: false,
+        actorIsOwner: false,
+        nextIsOwner: true,
+        hasExistingOwner: false,
+      }),
+    ).not.toThrow()
+    // A second owner can never be designated.
+    expect(() =>
+      assertOrganisationOwnerDesignation({
+        actorPresent: false,
+        actorIsOwner: false,
+        nextIsOwner: true,
+        hasExistingOwner: true,
+      }),
+    ).toThrow(/already exists/)
+    // A non-owner authenticated actor cannot designate an owner.
+    expect(() =>
+      assertOrganisationOwnerDesignation({
+        actorPresent: true,
+        actorIsOwner: false,
+        nextIsOwner: true,
+        hasExistingOwner: false,
+      }),
+    ).toThrow(/Only the Organisation Owner/)
+    // The designation can never be removed.
+    expect(() =>
+      assertOrganisationOwnerDesignation({
+        actorPresent: true,
+        actorIsOwner: true,
+        currentIsOwner: true,
+        nextIsOwner: false,
+        hasExistingOwner: true,
+      }),
+    ).toThrow(/cannot be removed/)
   })
 })
 

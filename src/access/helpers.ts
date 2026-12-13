@@ -36,6 +36,16 @@ export function isSuperAdmin(user: RoleUserLike | null | undefined): boolean {
   return hasRole(user, 'super-admin')
 }
 
+/**
+ * The permanent Organisation Owner: the single protected account that
+ * established the organisation. Distinct from (additional) Super
+ * Administrators, whose privileges the Owner may revoke. The designation
+ * is a stored, server-managed attribute, never derived from email or name.
+ */
+export function isOrganisationOwnerUser(user: RoleUserLike | null | undefined): boolean {
+  return Boolean(user) && user?.isOrganisationOwner === true
+}
+
 export function isAdmin(user: RoleUserLike | null | undefined): boolean {
   return hasRole(user, 'admin')
 }

@@ -159,6 +159,10 @@ export interface User {
    * Untick to suspend this administrator: login is refused and all access helpers grant no privileges. Only user administrators may change this.
    */
   isActive?: boolean | null;
+  /**
+   * Permanent Organisation Owner designation: exactly one protected owner account exists. It is granted only by controlled first-owner provisioning and can never be removed in the CMS; the Owner account cannot be deleted, suspended or demoted.
+   */
+  isOrganisationOwner?: boolean | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -795,6 +799,7 @@ export interface UsersSelect<T extends boolean = true> {
   name?: T;
   role?: T;
   isActive?: T;
+  isOrganisationOwner?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;

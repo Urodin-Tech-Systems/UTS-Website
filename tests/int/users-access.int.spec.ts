@@ -51,7 +51,7 @@ describe('Stage 2A user roles and access control', () => {
     payload = await getPayload({ config: await config })
     // Super-admin first: on an empty database the hook requires the first
     // user to be Super Administrator.
-    superAdmin = track(await createFixture('super', 'super-admin'))
+    superAdmin = track(await createFixture('super', 'super-admin', { isOrganisationOwner: true }))
     admin = track(await createFixture('admin', 'admin'))
     editor = track(await createFixture('editor', 'editor'))
     author = track(await createFixture('author', 'author'))
@@ -295,6 +295,102 @@ describe('Stage 2A user roles and access control', () => {
     expect(activeEditor.user.isActive).toBe(true)
   })
 
+  it('protects the Organisation Owner from other administrators and self-removal attempts', async () => {
+    // The fixture super-admin is the Organisation Owner. An additional
+    // Super Administrator (secondSuper) must not modify, demote, suspend
+    // or delete that account through any API-shaped call.
+    await expect(
+      payload.update({
+        collection: 'users',
+        id: superAdmin.user.id,
+        data: { name: 'Nope' },
+        overrideAccess: false,
+        user: secondSuper.user,
+      }),
+    ).rejects.toThrow(/Organisation Owner/i)
+    await expect(
+      payload.update({
+        collection: 'users',
+        id: superAdmin.user.id,
+        data: { role: 'admin' },
+        overrideAccess: false,
+        user: secondSuper.user,
+      }),
+    ).rejects.toThrow(/Organisation Owner/i)
+    await expect(
+      payload.update({
+        collection: 'users',
+        id: superAdmin.user.id,
+        data: { isActive: false },
+        overrideAccess: false,
+        user: secondSuper.user,
+      }),
+    ).rejects.toThrow(/Organisation Owner/i)
+    await expect(
+      payload.delete({
+        collection: 'users',
+        id: superAdmin.user.id,
+        overrideAccess: false,
+        user: secondSuper.user,
+      }),
+    ).rejects.toThrow(/Organisation Owner/i)
+
+    // The Owner cannot demote or suspend their own protected account either.
+    await expect(
+      payload.update({
+        collection: 'users',
+        id: superAdmin.user.id,
+        data: { role: 'admin' },
+        overrideAccess: false,
+        user: superAdmin.user,
+      }),
+    ).rejects.toThrow(/Organisation Owner/i)
+    await expect(
+      payload.update({
+        collection: 'users',
+        id: superAdmin.user.id,
+        data: { isActive: false },
+        overrideAccess: false,
+        user: superAdmin.user,
+      }),
+    ).rejects.toThrow(/Organisation Owner/i)
+
+    // The designation itself cannot be stripped via the API (field access
+    // denies the write; assert the stored outcome either way).
+    await payload
+      .update({
+        collection: 'users',
+        id: superAdmin.user.id,
+        data: { isOrganisationOwner: false },
+        overrideAccess: false,
+        user: superAdmin.user,
+      })
+      .catch(() => null)
+    const afterStrip = await payload.findByID({
+      collection: 'users',
+      id: superAdmin.user.id,
+      overrideAccess: true,
+    })
+    expect(afterStrip.isOrganisationOwner).toBe(true)
+    expect(afterStrip.role).toBe('super-admin')
+    expect(afterStrip.isActive).not.toBe(false)
+
+    // A second Organisation Owner can never be designated.
+    await expect(
+      payload.create({
+        collection: 'users',
+        data: {
+          email: emailFor('second-owner'),
+          password,
+          role: 'super-admin',
+          isOrganisationOwner: true,
+        },
+        overrideAccess: false,
+        user: superAdmin.user,
+      }),
+    ).rejects.toThrow(/already exists|Organisation Owner/i)
+  })
+
   it('guards self-deletion and deletion/demotion of the last super-admin', async () => {
     // Multiple-super-admin support (2026-12-13 governance decision): while
     // a second active Super Administrator exists, either may be suspended
@@ -358,7 +454,7 @@ describe('Stage 2A user roles and access control', () => {
         overrideAccess: false,
         user: superAdmin.user,
       }),
-    ).rejects.toThrow(/last Super Administrator/i)
+    ).rejects.toThrow(/Organisation Owner/i)
 
     await expect(
       payload.update({

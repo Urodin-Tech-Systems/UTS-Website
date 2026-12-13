@@ -85,3 +85,12 @@ awaiting confirmation:
   immediately (AUTH-007).
 - No public administrator registration is introduced; first-account
   provisioning remains the controlled script above.
+
+## Addendum 2 (2026-12-13 final governance correction: permanent Organisation Owner)
+
+The 2026-12-13 decision above treated the founding owner as merely an initial operating state. The Project Owner has now clarified the permanent model, which supersedes that reading:
+
+- There is exactly one permanent **Organisation Owner**, designated by the immutable, server-managed `isOrganisationOwner` attribute stamped by controlled first-owner provisioning (`pnpm create:admin`). The designation never derives from email/name/role and cannot be removed, transferred or duplicated through the API (`assertOrganisationOwnerDesignation`; field write-locked with `update: () => false`).
+- The Owner account **cannot be deleted, suspended, demoted or deactivated by any authenticated actor**, and **no other administrator may modify it at all** (Users hooks re-read the actor from the database and refuse non-owner updates to the Owner). This is the recovery anchor: an additional Super Administrator leaving or being dismissed can never compromise the Owner access.
+- **Additional Super Administrators are revocable delegates.** The Owner can promote, demote, suspend, reactivate and delete them (suspension revokes live sessions immediately); they retain normal super-admin powers over non-owner accounts. Last-active-super-admin guards still protect the remaining additional administrators from accidental lockout, and the active Owner satisfies organisational continuity.
+- Roles are otherwise unchanged (Administrator/Editor/Author/Enquiry Manager), enforcement stays server-side across REST, GraphQL and Local API, and no public registration exists. Migration `20261213_172205_add_organisation_owner` adds the attribute (default `false`); existing deployments stamp the founding owner once via the trusted provisioning path. See `docs/access-control.md` (Organisation Owner governance).

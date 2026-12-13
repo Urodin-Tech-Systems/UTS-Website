@@ -61,11 +61,11 @@ async function main() {
 
   await payload.create({
     collection: 'users',
-    data: { email, password, role: 'super-admin' },
+    data: { email, password, role: 'super-admin', isOrganisationOwner: true },
     overrideAccess: true,
   })
 
-  payload.logger.info(`Super Administrator created: ${email}`)
+  payload.logger.info(`Organisation Owner (Super Administrator) created: ${email}`)
 }
 
 // Top-level await is required: `payload run` exits as soon as the imported module finishes
