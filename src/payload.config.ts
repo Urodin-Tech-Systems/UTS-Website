@@ -14,6 +14,7 @@ import { Pages } from './collections/Pages'
 import { Posts } from './collections/Posts'
 import { Products } from './collections/Products'
 import { Projects } from './collections/Projects'
+import { RateLimits } from './collections/RateLimits'
 import { Redirects } from './collections/Redirects'
 import { Services } from './collections/Services'
 import { Users } from './collections/Users'
@@ -89,6 +90,7 @@ export default buildConfig({
     Enquiries,
     Redirects,
     AuditLogs,
+    RateLimits,
   ],
   globals: [SiteSettings],
   editor: lexicalEditor(),

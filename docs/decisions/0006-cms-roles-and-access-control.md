@@ -43,3 +43,17 @@ account/role management is listed under Super Administrator (§3.2).
   collection access functions.
 - Audit history (CMS-013) remains outstanding and is scheduled with later
   stages; it is not claimed by this ADR.
+
+## Addendum (2026-12-13 hardening)
+
+Status of this ADR is unchanged (the admin/super-admin boundary still
+awaits Founder confirmation). The deferred items noted in Consequences
+are superseded as follows: publication rights were decided and
+implemented with the content collections (editor/super-admin only, from
+In Review for editors); audit history (CMS-013) is implemented via the
+AuditLogs collection and hooks used by the content, navigation and
+enquiry collections. HTTP/GraphQL authorization and stale-session
+revocation after suspension are now verified by automated tests at the
+HTTP boundary (`tests/int/http-authz.int.spec.ts`); see
+`docs/access-control.md` (hardening update) and
+`docs/verification-2026-12-13-hardening.md`.

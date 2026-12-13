@@ -15,6 +15,12 @@ import {
   assertUserActive,
 } from '../access/guards'
 import { canManageUsers, getUserRole, isActiveUser, isAdmin, isSuperAdmin } from '../access/helpers'
+import {
+  RATE_LIMIT_POLICIES,
+  assertRateLimit,
+  getClientIp,
+  hashIdentifier,
+} from '../access/rate-limit'
 import { ROLE_OPTIONS } from '../access/roles'
 import { isSecureDeployment } from '../lib/env'
 
@@ -182,7 +188,35 @@ export const Users: CollectionConfig = {
       },
       auditBeforeDelete('users'),
     ],
-    beforeOperation: [assertActiveSession as CollectionBeforeOperationHook],
+    beforeOperation: [
+      assertActiveSession as CollectionBeforeOperationHook,
+      // BR-10: count every login attempt (success or failure) before any
+      // credential check runs — Payload's `login` beforeOperation fires
+      // ahead of password verification, unlike `beforeLogin`.
+      //
+      // Payload passes the operation arguments as `args`; the login body
+      // lives at `args.data` (not top-level `data`). Reading the wrong
+      // shape silently keyed every login on an empty email.
+      (async (hookArgs: unknown) => {
+        const { args, operation } = hookArgs as {
+          args?: { data?: { email?: unknown }; req?: PayloadRequest }
+          operation: string
+        }
+        if (operation === 'login' && args?.req) {
+          const email = args.data?.email
+          const ip = getClientIp(args.req.headers)
+          await assertRateLimit(args.req.payload as never, {
+            bucket: 'login',
+            keyMaterial: `login|${ip}|${hashIdentifier(typeof email === 'string' ? email : undefined)}`,
+            ...RATE_LIMIT_POLICIES.login,
+          })
+        }
+        // Return void: Payload keeps the original operation args when a
+        // beforeOperation hook returns undefined. Returning a partial
+        // args object would drop `collection` and break the operation.
+        return undefined
+      }) as unknown as CollectionBeforeOperationHook,
+    ],
     beforeLogin: [
       ({ user }) => {
         assertUserActive(user)

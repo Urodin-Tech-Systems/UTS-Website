@@ -291,6 +291,85 @@ describe('Stage 2B content access, editorial lifecycle and enquiries', () => {
     expect((await tryFindByID('navigation', item.id))?.id).toBe(item.id)
   })
 
+  it('navigation writes reject unsafe destinations, self-parenting, cycles and deep nesting (BR-03)', async () => {
+    const createNav = (data: Record<string, unknown>) =>
+      payload.create({
+        collection: 'navigation',
+        data: data as never,
+        overrideAccess: false,
+        user: editor,
+      })
+
+    // Unsafe / mismatched destinations are rejected server-side.
+    await expect(
+      createNav({
+        label: `NavJS ${stamp}`,
+        linkType: 'external',
+        url: 'javascript:alert(1)',
+        order: 9,
+      }),
+    ).rejects.toThrow(/http/i)
+    await expect(
+      createNav({ label: `NavNoPage ${stamp}`, linkType: 'page', order: 9 }),
+    ).rejects.toThrow(/page/i)
+    await expect(
+      createNav({
+        label: `NavAnchor ${stamp}`,
+        linkType: 'anchor',
+        url: '/not-an-anchor',
+        order: 9,
+      }),
+    ).rejects.toThrow(/anchor|fragment/i)
+
+    const root = await track(
+      'navigation',
+      await createNav({
+        label: `NavRoot ${stamp}`,
+        linkType: 'external',
+        url: '/root',
+        order: 9,
+        status: 'draft',
+      }),
+    )
+    const child = await track(
+      'navigation',
+      await createNav({
+        label: `NavChild ${stamp}`,
+        linkType: 'external',
+        url: '/child',
+        parent: root.id,
+        order: 9,
+        status: 'draft',
+      }),
+    )
+
+    const updateNav = (id: number, data: Record<string, unknown>) =>
+      payload.update({
+        collection: 'navigation',
+        id,
+        data: data as never,
+        overrideAccess: false,
+        user: editor,
+      })
+
+    // Self-parenting.
+    await expect(updateNav(root.id, { parent: root.id })).rejects.toThrow(/own parent/i)
+    // Cycle: root under its own child.
+    await expect(updateNav(root.id, { parent: child.id })).rejects.toThrow(/cycle/i)
+    // Depth: grandchild under a child that already has a parent.
+    await expect(
+      createNav({
+        label: `NavGrandchild ${stamp}`,
+        linkType: 'external',
+        url: '/grandchild',
+        parent: child.id,
+        order: 9,
+      }),
+    ).rejects.toThrow(/one level/i)
+    // Nonexistent parent.
+    await expect(updateNav(child.id, { parent: 999_999_999 })).rejects.toThrow(/does not exist/i)
+  })
+
   it('public enquiry submission is sanitised: workflow state and notes cannot be forged', async () => {
     // Public create (no user) — response fields are filtered by read access,
     // so we verify sanitisation by reading back with a manager.

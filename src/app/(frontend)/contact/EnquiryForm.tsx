@@ -31,7 +31,11 @@ export function EnquiryForm({ defaultArea }: { defaultArea?: string }) {
       <div role="status" className="rounded-xl border border-emerald-600/30 bg-emerald-50 p-6">
         <h2 className="text-lg font-semibold text-emerald-900">Enquiry received</h2>
         <p className="mt-2 text-[15px] leading-relaxed text-emerald-900">{state.message}</p>
-        {state.reference ? <p className="mt-3 text-sm text-emerald-800">Reference: <span className="font-semibold">{state.reference}</span></p> : null}
+        {state.reference ? (
+          <p className="mt-3 text-sm text-emerald-800">
+            Reference: <span className="font-semibold">{state.reference}</span>
+          </p>
+        ) : null}
       </div>
     )
   }
@@ -39,44 +43,141 @@ export function EnquiryForm({ defaultArea }: { defaultArea?: string }) {
   return (
     <form action={action} noValidate={false} className="space-y-5">
       {state.status === 'error' ? (
-        <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">{state.message}</p>
+        <p
+          role="alert"
+          className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800"
+        >
+          {state.message}
+        </p>
       ) : null}
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
-          <label htmlFor="enq-name" className={labelCls}>Full name <span aria-hidden="true" className="text-electric">*</span></label>
-          <input id="enq-name" name="name" type="text" required maxLength={200} autoComplete="name" className={inputCls} placeholder="Your full name" />
+          <label htmlFor="enq-name" className={labelCls}>
+            Full name{' '}
+            <span aria-hidden="true" className="text-electric">
+              *
+            </span>
+          </label>
+          <input
+            id="enq-name"
+            name="name"
+            type="text"
+            required
+            maxLength={200}
+            autoComplete="name"
+            className={inputCls}
+            placeholder="Your full name"
+          />
         </div>
         <div>
-          <label htmlFor="enq-org" className={labelCls}>Organisation <span className="font-normal text-slate-500">(optional)</span></label>
-          <input id="enq-org" name="organisation" type="text" maxLength={200} autoComplete="organization" className={inputCls} placeholder="Organisation name" />
+          <label htmlFor="enq-org" className={labelCls}>
+            Organisation <span className="font-normal text-slate-500">(optional)</span>
+          </label>
+          <input
+            id="enq-org"
+            name="organisation"
+            type="text"
+            maxLength={200}
+            autoComplete="organization"
+            className={inputCls}
+            placeholder="Organisation name"
+          />
         </div>
         <div>
-          <label htmlFor="enq-email" className={labelCls}>Email address <span aria-hidden="true" className="text-electric">*</span></label>
-          <input id="enq-email" name="email" type="email" required autoComplete="email" className={inputCls} placeholder="you@example.com" />
+          <label htmlFor="enq-email" className={labelCls}>
+            Email address{' '}
+            <span aria-hidden="true" className="text-electric">
+              *
+            </span>
+          </label>
+          <input
+            id="enq-email"
+            name="email"
+            type="email"
+            required
+            autoComplete="email"
+            className={inputCls}
+            placeholder="you@example.com"
+          />
         </div>
         <div>
-          <label htmlFor="enq-phone" className={labelCls}>Phone number <span className="font-normal text-slate-500">(optional)</span></label>
-          <input id="enq-phone" name="phone" type="tel" maxLength={50} autoComplete="tel" className={inputCls} placeholder="+265 …" />
+          <label htmlFor="enq-phone" className={labelCls}>
+            Phone number <span className="font-normal text-slate-500">(optional)</span>
+          </label>
+          <input
+            id="enq-phone"
+            name="phone"
+            type="tel"
+            maxLength={50}
+            autoComplete="tel"
+            className={inputCls}
+            placeholder="+265 …"
+          />
         </div>
         <div>
-          <label htmlFor="enq-category" className={labelCls}>Area of interest <span aria-hidden="true" className="text-electric">*</span></label>
-          <select id="enq-category" name="category" required defaultValue={areaDefault} className={inputCls}>
-            <option value="" disabled>Select an area…</option>
-            {AREA_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          <label htmlFor="enq-category" className={labelCls}>
+            Area of interest{' '}
+            <span aria-hidden="true" className="text-electric">
+              *
+            </span>
+          </label>
+          <select
+            id="enq-category"
+            name="category"
+            required
+            defaultValue={areaDefault}
+            className={inputCls}
+          >
+            <option value="" disabled>
+              Select an area…
+            </option>
+            {AREA_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
           </select>
         </div>
         <div>
-          <label htmlFor="enq-subject" className={labelCls}>Subject <span aria-hidden="true" className="text-electric">*</span></label>
-          <input id="enq-subject" name="subject" type="text" required maxLength={300} className={inputCls} placeholder="What is this enquiry about?" />
+          <label htmlFor="enq-subject" className={labelCls}>
+            Subject{' '}
+            <span aria-hidden="true" className="text-electric">
+              *
+            </span>
+          </label>
+          <input
+            id="enq-subject"
+            name="subject"
+            type="text"
+            required
+            maxLength={300}
+            className={inputCls}
+            placeholder="What is this enquiry about?"
+          />
         </div>
       </div>
       <div>
-        <label htmlFor="enq-message" className={labelCls}>Message <span aria-hidden="true" className="text-electric">*</span></label>
-        <textarea id="enq-message" name="message" required rows={6} className={inputCls} placeholder="Tell us about your requirement, process or challenge…" />
+        <label htmlFor="enq-message" className={labelCls}>
+          Message{' '}
+          <span aria-hidden="true" className="text-electric">
+            *
+          </span>
+        </label>
+        <textarea
+          id="enq-message"
+          name="message"
+          required
+          rows={6}
+          className={inputCls}
+          placeholder="Tell us about your requirement, process or challenge…"
+        />
       </div>
       {/* Honeypot anti-spam field — must stay empty */}
       <div className="hidden" aria-hidden="true">
-        <label>Website<input name="website" type="text" tabIndex={-1} autoComplete="off" /></label>
+        <label>
+          Website
+          <input name="website" type="text" tabIndex={-1} autoComplete="off" />
+        </label>
       </div>
       <button
         type="submit"

@@ -6,4 +6,7 @@ test-results/
 coverage/
 src/payload-types.ts
 src/app/(payload)/
+# Generated Payload migration snapshots: formatting them creates
+# whitespace-only diffs in migration history (audit correction G).
+src/migrations/*.json
 docs/baseline/

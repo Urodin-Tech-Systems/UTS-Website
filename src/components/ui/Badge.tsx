@@ -5,7 +5,15 @@ import { cn } from '@/lib/utils'
 
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   variant?:
-    'default' | 'primary' | 'secondary' | 'accent' | 'success' | 'warning' | 'error' | 'info' | 'ghost'
+    | 'default'
+    | 'primary'
+    | 'secondary'
+    | 'accent'
+    | 'success'
+    | 'warning'
+    | 'error'
+    | 'info'
+    | 'ghost'
   size?: 'sm' | 'DEFAULT' | 'lg'
   dot?: boolean
 }

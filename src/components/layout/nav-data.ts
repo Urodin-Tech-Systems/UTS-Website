@@ -1,5 +1,12 @@
-export interface NavChild { label: string; href: string }
-export interface NavItem { label: string; href: string; children?: NavChild[] }
+export interface NavChild {
+  label: string
+  href: string
+}
+export interface NavItem {
+  label: string
+  href: string
+  children?: NavChild[]
+}
 
 export const SERVICE_LINKS: NavChild[] = [
   { label: 'Business Management Systems', href: '/services/business-management-systems' },

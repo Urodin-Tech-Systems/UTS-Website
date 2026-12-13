@@ -1,8 +1,10 @@
 'use server'
 
+import { headers } from 'next/headers'
 import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { ENQUIRY_CATEGORIES } from '@/access/enquiries'
+import { getClientIp } from '@/access/rate-limit'
 
 export interface EnquiryState {
   status: 'idle' | 'success' | 'error'
@@ -10,10 +12,11 @@ export interface EnquiryState {
   reference?: string
 }
 
-const SUCCESS =
-  'Thank you for contacting Urodin Tech Systems. Your enquiry has been received.'
+const SUCCESS = 'Thank you for contacting Urodin Tech Systems. Your enquiry has been received.'
 const ERROR =
   'We could not submit your enquiry at this time. Please try again or contact us directly by email.'
+const RATE_LIMITED =
+  'Too many submission attempts. Please wait a few minutes and try again, or contact us directly by email.'
 
 function field(formData: FormData, name: string): string {
   const v = formData.get(name)
@@ -48,8 +51,25 @@ export async function submitEnquiry(
     phone.length <= 50
   if (!valid) return { status: 'error', message: ERROR }
 
+  let payload: Awaited<ReturnType<typeof getPayload>> | undefined
   try {
-    const payload = await getPayload({ config: await config })
+    payload = await getPayload({ config: await config })
+
+    // BR-10: this action does not pre-consume rate-limit buckets. The
+    // Enquiries beforeValidate hook counts every genuine HTTP create
+    // exactly once — including this server action's internal create — and
+    // throws 429 when exhausted (caught below). We only resolve the client
+    // key server-side from the real request headers and carry it into the
+    // synthetic request context, so per-client buckets still apply when
+    // proxy headers are trusted. headers() is only available inside a
+    // request; fall back to the `direct` client key.
+    let ip = 'direct'
+    try {
+      ip = getClientIp(await headers())
+    } catch {
+      ip = 'direct'
+    }
+
     const data: Record<string, string> = { name, email, category, subject, message }
     if (organisation) data.organisation = organisation
     if (phone) data.phone = phone
@@ -57,13 +77,37 @@ export async function submitEnquiry(
       collection: 'enquiries',
       data: data as never,
       overrideAccess: false,
+      // Server-controlled request context: host marks this as a genuine
+      // HTTP-originated create for the hook's rate limiter, and the
+      // server-resolved client key is carried as x-forwarded-for. No
+      // exemption marker is used — the hook always counts the attempt.
+      req: {
+        headers: new Headers({
+          host: 'localhost',
+          'x-forwarded-for': ip,
+        }),
+        payload,
+        user: undefined,
+      } as never,
     })
     return {
       status: 'success',
       message: SUCCESS,
-      reference: typeof (created as { reference?: unknown }).reference === 'string' ? ((created as { reference?: string }).reference) : undefined,
+      reference:
+        typeof (created as { reference?: unknown }).reference === 'string'
+          ? (created as { reference?: string }).reference
+          : undefined,
     }
-  } catch {
+  } catch (error) {
+    if ((error as { status?: unknown })?.status === 429) {
+      return { status: 'error', message: RATE_LIMITED }
+    }
+    // Structured failure log: error name only — never the enquiry body
+    // or personal fields.
+    payload?.logger.error({
+      msg: 'enquiry_submission_failed',
+      errorName: error instanceof Error ? error.name : 'UnknownError',
+    })
     return { status: 'error', message: ERROR }
   }
 }

@@ -22,10 +22,19 @@ export function Footer({ site }: { site: SiteInfo }) {
           <h3 className="text-sm font-semibold tracking-wide text-white">Explore</h3>
           <ul className="mt-3 space-y-2 text-sm">
             {[
-              ['Home', '/'], ['Services', '/services'], ['Products', '/products'], ['Projects', '/projects'],
-              ['About', '/about'], ['Insights', '/insights'], ['Contact', '/contact'],
+              ['Home', '/'],
+              ['Services', '/services'],
+              ['Products', '/products'],
+              ['Projects', '/projects'],
+              ['About', '/about'],
+              ['Insights', '/insights'],
+              ['Contact', '/contact'],
             ].map(([label, href]) => (
-              <li key={href}><Link href={href} className="text-light-blue hover:text-white">{label}</Link></li>
+              <li key={href}>
+                <Link href={href} className="text-light-blue hover:text-white">
+                  {label}
+                </Link>
+              </li>
             ))}
           </ul>
         </nav>
@@ -33,16 +42,32 @@ export function Footer({ site }: { site: SiteInfo }) {
           <h3 className="text-sm font-semibold tracking-wide text-white">Services</h3>
           <ul className="mt-3 space-y-2 text-sm">
             {SERVICE_LINKS.map((s) => (
-              <li key={s.href}><Link href={s.href} className="text-light-blue hover:text-white">{s.label}</Link></li>
+              <li key={s.href}>
+                <Link href={s.href} className="text-light-blue hover:text-white">
+                  {s.label}
+                </Link>
+              </li>
             ))}
           </ul>
         </nav>
         <div>
           <h3 className="text-sm font-semibold tracking-wide text-white">Contact</h3>
           <address className="mt-3 space-y-2 text-sm not-italic text-light-blue">
-            <p>{COMPANY.name}<br />{site.location}</p>
-            <p><a href={`mailto:${site.email}`} className="hover:text-white">{site.email}</a></p>
-            <p><a href={site.phoneHref} className="hover:text-white">{site.phoneDisplay}</a></p>
+            <p>
+              {COMPANY.name}
+              <br />
+              {site.location}
+            </p>
+            <p>
+              <a href={`mailto:${site.email}`} className="hover:text-white">
+                {site.email}
+              </a>
+            </p>
+            <p>
+              <a href={site.phoneHref} className="hover:text-white">
+                {site.phoneDisplay}
+              </a>
+            </p>
           </address>
         </div>
       </div>

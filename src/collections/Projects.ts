@@ -6,12 +6,17 @@ const fields: Field[] = [
   {
     name: 'projectCategory',
     type: 'text',
-    admin: { description: 'Category shown on the card, for example "Business Information Systems | Completed".' },
+    admin: {
+      description:
+        'Category shown on the card, for example "Business Information Systems | Completed".',
+    },
   },
   {
     name: 'projectStatusLabel',
     type: 'text',
-    admin: { description: 'Status label, for example "Completed solution" or "Historical reference".' },
+    admin: {
+      description: 'Status label, for example "Completed solution" or "Historical reference".',
+    },
   },
   {
     name: 'technology',

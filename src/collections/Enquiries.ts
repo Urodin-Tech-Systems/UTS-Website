@@ -15,6 +15,12 @@ import {
   sanitizePublicEnquiry,
 } from '../access/enquiries'
 import { canManageEnquiries, isActiveUser, isSuperAdmin } from '../access/helpers'
+import {
+  RATE_LIMIT_POLICIES,
+  assertRateLimit,
+  getClientIp,
+  hashIdentifier,
+} from '../access/rate-limit'
 
 /** Session revocation hook: denies all operations for suspended users (AUTH-007). */
 function assertActiveSession({ req }: { req: PayloadRequest }): void {
@@ -71,9 +77,29 @@ export const Enquiries: CollectionConfig = {
   } satisfies CollectionConfig['access'],
   hooks: {
     beforeValidate: [
-      ({ data, operation }) => {
+      async ({ data, operation, req }) => {
         if (operation === 'create' && data) {
           assertEnquirySubmissionAcceptable(data as Record<string, unknown>)
+          // Rate-limit every genuine HTTP create exactly once, here in the
+          // hook. This includes direct REST calls and the contact server
+          // action's internal Local API create (which supplies a synthetic
+          // host header server-side). No client-supplied header or field
+          // can exempt a request: clients could forge such a marker.
+          const isHttpRequest = Boolean(req.headers?.get?.('host'))
+          if (!req.user && isHttpRequest && req.payload) {
+            const ip = getClientIp(req.headers)
+            const email = (data as Record<string, unknown>).email
+            await assertRateLimit(req.payload as never, {
+              bucket: 'enquiry',
+              keyMaterial: `enquiry|${ip}`,
+              ...RATE_LIMIT_POLICIES.enquiry,
+            })
+            await assertRateLimit(req.payload as never, {
+              bucket: 'enquiry-contact',
+              keyMaterial: `enquiry-contact|${ip}|${hashIdentifier(typeof email === 'string' ? email : undefined)}`,
+              ...RATE_LIMIT_POLICIES.enquiryContact,
+            })
+          }
         }
         return data
       },

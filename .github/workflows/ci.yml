@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feature/**', 'engineering/**']
   pull_request:
     branches: [main]
 
@@ -54,6 +54,19 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
+      minio:
+        # Same image as docker-compose.yml's local MinIO service.
+        image: elestio/minio:latest
+        env:
+          MINIO_ROOT_USER: minioadmin
+          MINIO_ROOT_PASSWORD: minioadmin
+        ports:
+          - 9000:9000
+        options: >-
+          --health-cmd "curl -f http://localhost:9000/minio/health/live"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -62,13 +75,59 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Initialise MinIO bucket for media integration tests
+        env:
+          AWS_ACCESS_KEY_ID: minioadmin
+          AWS_SECRET_ACCESS_KEY: minioadmin
+          AWS_DEFAULT_REGION: us-east-1
+        run: |
+          aws --endpoint-url http://localhost:9000 s3api create-bucket --bucket uts-website-media
+          aws --endpoint-url http://localhost:9000 s3api put-bucket-policy --bucket uts-website-media --policy '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":"*","Action":"s3:GetObject","Resource":"arn:aws:s3:::uts-website-media/*"}]}'
       - name: Integration tests
         run: pnpm test:int
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
           PAYLOAD_SECRET: ${{ env.CI_PAYLOAD_SECRET }}
+          S3_ENDPOINT: http://localhost:9000
+          S3_BUCKET: uts-website-media
+          S3_REGION: us-east-1
+          S3_ACCESS_KEY_ID: minioadmin
+          S3_SECRET_ACCESS_KEY: minioadmin
+          S3_FORCE_PATH_STYLE: 'true'
+          S3_PUBLIC_URL: http://localhost:9000
       - name: Production build (no runtime secrets supplied)
         run: pnpm build
+      # P2 HTTP-boundary authorization: the suite is gated on E2E_BASE_URL,
+      # so CI must provide a running production server explicitly — it must
+      # never pass by being skipped. The integration step above has already
+      # pushed the schema into the ephemeral CI database (NODE_ENV=test).
+      - name: HTTP authorization tests (production server)
+        env:
+          DATABASE_URL: ${{ env.CI_DATABASE_URL }}
+          PAYLOAD_SECRET: ${{ env.CI_PAYLOAD_SECRET }}
+          S3_ENDPOINT: http://localhost:9000
+          S3_BUCKET: uts-website-media
+          S3_REGION: us-east-1
+          S3_ACCESS_KEY_ID: minioadmin
+          S3_SECRET_ACCESS_KEY: minioadmin
+          S3_FORCE_PATH_STYLE: 'true'
+          S3_PUBLIC_URL: http://localhost:9000
+          E2E_BASE_URL: http://localhost:3001
+          RATE_LIMIT_TRUST_PROXY_HEADERS: 'true'
+          PORT: '3001'
+        run: |
+          pnpm start &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true; pkill -f next-server || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:3001/ >/dev/null 2>&1; then
+              echo "Production server ready."
+              break
+            fi
+            sleep 2
+          done
+          curl -sf http://localhost:3001/ >/dev/null
+          pnpm exec vitest run --config ./vitest.config.mts tests/int/http-authz.int.spec.ts
 
   e2e:
     name: End-to-end smoke tests

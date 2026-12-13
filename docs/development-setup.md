@@ -143,3 +143,59 @@ Run `pnpm generate:types` and `pnpm generate:importmap` after changing collectio
 - Media upload uses local filesystem by default. MinIO (S3-compatible) is available via `docker compose --profile storage up -d` using the `elestio/minio:latest` image (no Docker Hub auth required). LocalStack provides a working S3-compatible alternative via the same command and is used in CI testing. Production uses Cloudflare R2 via the S3-compatible storage plugin (see ADR-0002).
 - The database schema is applied automatically in development. Controlled migrations are introduced before any production deployment.
 - Production container build and deployment are not defined yet (see ADR-0003).
+
+## 11. Post-hardening status (2026-12-13) - supersedes section 10 bullets
+
+- CMS roles/access control, content collections, four-state editorial
+  workflow, CMS-driven navigation, media (S3-compatible) and enquiries are
+  implemented and covered by unit, integration, HTTP and E2E tests. See
+  `docs/access-control.md`, `docs/baseline-review.md` (hardening
+  reconciliation) and `docs/verification-2026-12-13-hardening.md`.
+- **CMS administration route:** local `http://localhost:3000/admin`
+  (or the configured dev port); deployed: `/admin` on the configured
+  domain. There is no public administrator registration.
+- **Production database path:** schema push is development/test only
+  (`push: false` when `NODE_ENV=production`). For a clean production
+  database run migrations explicitly, e.g.
+  `pnpm payload migrate` with `NODE_ENV=production` and the target
+  `DATABASE_URL` set, then verify tables exist before starting the app.
+- **First Super Administrator (operator procedure):** set `ADMIN_EMAIL`
+  and `ADMIN_PASSWORD` (minimum 12 characters) in the operator shell only,
+  run `pnpm create:admin`, then remove the variables
+  (`Remove-Item Env:ADMIN_PASSWORD`). The script refuses duplicates and
+  refuses to run once a Super Administrator exists. Never commit
+  credentials or print them. Full CMS login acceptance testing is a
+  pre-deployment activity; no production credentials are configured by
+  this repository.
+- **HTTP authorization tests** require a running production server:
+  set `E2E_BASE_URL` (e.g. `http://localhost:3001`), start `pnpm start`
+  on that port, then run
+  `pnpm exec vitest run tests/int/http-authz.int.spec.ts`.
+  Without `E2E_BASE_URL` the suite skips locally; CI provides the server
+  in an explicit step so the security tests cannot pass by skipping.
+- **Rate-limit client IP / trusted proxy headers
+  (`RATE_LIMIT_TRUST_PROXY_HEADERS`):** The database-backed limiter
+  (BR-10) keys the enquiry and login buckets partly by client IP.
+  Forwarded headers (`CF-Connecting-IP`, `X-Forwarded-For`, `X-Real-IP`)
+  are spoofable by any direct client, so they are honoured **only** when
+  `RATE_LIMIT_TRUST_PROXY_HEADERS=true`:
+  - **Unset (default):** forwarded headers are ignored and every client
+    shares the single `direct` IP bucket. Per-IP limits then bind
+    globally — a burst from one visitor can throttle unrelated visitors
+    submitting enquiries (5 per 10 minutes) until the window resets.
+    Per-(client, contact) and per-(client, login-email) hashed keys
+    still apply on top.
+  - **Enabled (`true`):** permitted **only** when the deployment is
+    behind a known, trusted proxy that supplies trustworthy client-IP
+    headers and overwrites/strips client-supplied forwarding headers.
+    Before enabling, the operator must establish that trusted proxy
+    configuration (e.g. Cloudflare in front of the origin, origin only
+    reachable through it). Never enable this for a directly exposed
+    origin, and never trust arbitrary forwarded headers.
+  - The automated HTTP/E2E burst tests set this variable locally so each
+    test can present a unique client IP; that is test-only configuration
+    and not a production recommendation.
+  - Known limiter limitation: consuming is find-then-update, not fully
+    atomic under high concurrency (racing increments can be lost). A
+    future atomic PostgreSQL increment is the planned remedy; do not
+    rely on exact counts under heavy concurrent load.

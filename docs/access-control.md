@@ -102,3 +102,52 @@ conservative reading above (ADR-0006). Confirmation or change is requested:
 3. **Audit history (§3.2, CMS-013):** not implemented in Stage 2A (no audit
    collection exists yet). Confirm it is scheduled with the content-model
    stage rather than expected now.
+
+## Hardening verification update (2026-12-13)
+
+The Stage 2A text above is preserved for traceability. Post-push hardening
+(P2) additionally verified this model at the real HTTP boundary, with JWTs
+issued by `POST /api/users/login` against a production-mode server
+(`tests/int/http-authz.int.spec.ts`, 8/8 passed locally; wired as an
+explicit CI step that starts the production server - see
+`.github/workflows/ci.yml`):
+
+- REST: anonymous denial on users/enquiries; published-only public posts;
+  author own-draft read and publish refusal; admin cannot mint a
+  super-admin (403) but can create non-super users; editor cannot create
+  users; author role-escalation PATCH refused with the target role
+  unchanged; enquiries restricted to super-admin and enquiry-manager
+  (admin receives 403).
+- GraphQL: anonymous `Users`/`Enquiries` queries return Forbidden errors;
+  editor `Users` query returns only their own account; enquiry-manager
+  `Enquiries` query succeeds; author `Enquiries` query is denied.
+- Suspended sessions (AUTH-007, formerly open decision 2): genuinely
+  verified. A JWT issued before suspension is refused after `isActive`
+  is set to false (protected REST reads denied; fresh login returns 403).
+  Enforcement is the `assertActiveSession` beforeRead/beforeChange/
+  beforeDelete/beforeOperation hooks plus fail-closed helpers, so this
+  does not depend on the client discarding the token. **Resolved.**
+- Audit history (formerly open decision 3): the AuditLogs collection and
+  audit hooks were implemented with the content stage; they are not part
+  of Stage 2A and are exercised by the integration suites. **Resolved.**
+- Admin boundary (open decision 1) remains the conservative ADR-0006
+  reading pending Founder confirmation; no change was made in hardening.
+
+Clean-database deployment path (also P2): against a newly created empty
+PostgreSQL database, `NODE_ENV=production pnpm payload migrate` applied
+all migrations successfully (production config has `push: false`), and
+`pnpm create:admin` created the first Super Administrator from
+environment-supplied credentials, refused a shorter-than-12-character
+password, refused a duplicate email, and refused a second provisioning
+run once a Super Administrator exists. Exactly one user remained.
+
+Rate-limiting security notes (audit corrections, 2026-12-13): the
+Enquiries `beforeValidate` hook rate-limits every genuine HTTP create
+exactly once and no client-controlled header or field can exempt a
+request (regression-tested at integration and HTTP level with the
+former forged marker). `consumeRateLimit` rejects key material that
+does not start with the bucket identity, protecting the globally unique
+`keyHash`. The limiter is database-backed and find-then-update — not
+fully atomic under high concurrency — and honours forwarded client-IP
+headers only when `RATE_LIMIT_TRUST_PROXY_HEADERS=true` behind a known
+trusted proxy. See `docs/development-setup.md` §11.
