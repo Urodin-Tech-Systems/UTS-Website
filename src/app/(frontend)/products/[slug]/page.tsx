@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation'
 import { getPublished, getPublishedBySlug, meta, str, lines } from '@/lib/content'
 import { RichText } from '@/components/content/RichText'
 import { Container, CtaBand, StatusPill } from '@/components/content/PageBits'
+import { Reveal } from '@/components/content/Reveal'
+import { PRODUCT_VISUALS } from '@/lib/product-visuals'
 
 export const dynamic = 'force-dynamic'
 
@@ -42,6 +44,7 @@ export default async function ProductDetail({ params }: { params: Promise<{ slug
   const doc = await getPublishedBySlug('products', slug)
   if (!doc) notFound()
   const isOpsPilot = slug === 'opspilot'
+  const visuals = PRODUCT_VISUALS[slug] ?? []
   return (
     <>
       <Container className="py-10 lg:py-12">
@@ -65,6 +68,35 @@ export default async function ProductDetail({ params }: { params: Promise<{ slug
         <div className="mt-8 grid gap-10 lg:grid-cols-[1.6fr_1fr]">
           <div>
             <RichText data={doc.body as never} className="richtext" />
+            {visuals.length ? (
+              <Reveal className="mt-10">
+                <h2 className="text-lg font-semibold text-navy">
+                  From the current development build
+                </h2>
+                <div className="mt-4 grid gap-5 sm:grid-cols-2">
+                  {visuals.map((visual) => (
+                    <figure
+                      key={visual.src}
+                      className="card-lift overflow-hidden rounded-xl border border-slate-200"
+                    >
+                      {/* Native img with explicit dimensions avoids layout shift;
+                          screenshots are versioned static assets. */}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={visual.src}
+                        alt={visual.alt}
+                        width={1280}
+                        height={800}
+                        className="aspect-[16/10] w-full object-cover object-top"
+                      />
+                      <figcaption className="bg-slate-50 px-4 py-3 text-sm text-slate-600">
+                        {visual.caption}
+                      </figcaption>
+                    </figure>
+                  ))}
+                </div>
+              </Reveal>
+            ) : null}
             <div className="mt-10 space-y-8">
               <ListBlock title="Development direction" items={lines(doc.features)} />
               <ListBlock title="Design principles" items={lines(doc.designPrinciples)} />

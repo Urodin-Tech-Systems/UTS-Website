@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   assertDeletableUser,
   assertNotLastSuperAdminDemotion,
+  assertNotLastActiveSuperAdminSuspension,
   assertRoleAssignmentAllowed,
   assertUserActive,
 } from '../../src/access/guards'
@@ -232,6 +233,42 @@ describe('last-super-admin and deletion guards', () => {
         targetId: 9,
         targetRole: 'editor',
         superAdminCount: 2,
+      }),
+    ).not.toThrow()
+  })
+
+  it('blocks suspending the last active super-admin but allows it when another remains', () => {
+    expect(() =>
+      assertNotLastActiveSuperAdminSuspension({
+        currentRole: 'super-admin',
+        targetIsActiveNow: true,
+        targetIsActiveNext: false,
+        activeSuperAdminCount: 1,
+      }),
+    ).toThrow(/last active Super Administrator/)
+    expect(() =>
+      assertNotLastActiveSuperAdminSuspension({
+        currentRole: 'super-admin',
+        targetIsActiveNow: true,
+        targetIsActiveNext: false,
+        activeSuperAdminCount: 2,
+      }),
+    ).not.toThrow()
+    // Already-suspended targets and non-super-admin roles are unaffected.
+    expect(() =>
+      assertNotLastActiveSuperAdminSuspension({
+        currentRole: 'super-admin',
+        targetIsActiveNow: false,
+        targetIsActiveNext: false,
+        activeSuperAdminCount: 1,
+      }),
+    ).not.toThrow()
+    expect(() =>
+      assertNotLastActiveSuperAdminSuspension({
+        currentRole: 'editor',
+        targetIsActiveNow: true,
+        targetIsActiveNext: false,
+        activeSuperAdminCount: 1,
       }),
     ).not.toThrow()
   })

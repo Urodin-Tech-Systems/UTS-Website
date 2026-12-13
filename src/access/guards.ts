@@ -78,6 +78,29 @@ export function assertNotLastSuperAdminDemotion({
   }
 }
 
+/**
+ * Owner-lockout safeguard (2026-12-13 governance decision): the last
+ * *active* Super Administrator cannot be suspended. Multiple Super
+ * Administrators are fully supported — while at least one other active
+ * Super Administrator remains, suspension proceeds normally.
+ */
+export function assertNotLastActiveSuperAdminSuspension({
+  currentRole,
+  targetIsActiveNow,
+  targetIsActiveNext,
+  activeSuperAdminCount,
+}: {
+  currentRole?: unknown
+  targetIsActiveNow?: unknown
+  targetIsActiveNext?: unknown
+  activeSuperAdminCount: number
+}): void {
+  const suspending = targetIsActiveNext === false && targetIsActiveNow !== false
+  if (currentRole === 'super-admin' && suspending && activeSuperAdminCount <= 1) {
+    throw new APIError('Cannot suspend the last active Super Administrator.', 403)
+  }
+}
+
 export function assertDeletableUser({
   actor,
   targetId,

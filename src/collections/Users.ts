@@ -11,6 +11,7 @@ import { auditAfterChange, auditBeforeDelete } from '../access/audit'
 import {
   assertDeletableUser,
   assertNotLastSuperAdminDemotion,
+  assertNotLastActiveSuperAdminSuspension,
   assertRoleAssignmentAllowed,
   assertUserActive,
 } from '../access/guards'
@@ -149,6 +150,33 @@ export const Users: CollectionConfig = {
             currentRole: 'super-admin',
             targetRole: record.role,
             superAdminCount: supers.totalDocs,
+          })
+        }
+
+        // Owner-lockout safeguard: suspending the last active Super
+        // Administrator is refused (demotion/deletion have their own
+        // guards above); with another active Super Administrator present,
+        // suspension — including of a second Super Administrator — works.
+        if (
+          operation === 'update' &&
+          (originalDoc as Record<string, unknown> | undefined)?.role === 'super-admin' &&
+          record.isActive === false
+        ) {
+          const activeSupers = await req.payload.find({
+            collection: 'users',
+            where: {
+              and: [{ role: { equals: 'super-admin' } }, { isActive: { equals: true } }],
+            },
+            limit: 1,
+            depth: 0,
+            overrideAccess: true,
+            req,
+          })
+          assertNotLastActiveSuperAdminSuspension({
+            currentRole: 'super-admin',
+            targetIsActiveNow: (originalDoc as Record<string, unknown> | undefined)?.isActive,
+            targetIsActiveNext: record.isActive,
+            activeSuperAdminCount: activeSupers.totalDocs,
           })
         }
 

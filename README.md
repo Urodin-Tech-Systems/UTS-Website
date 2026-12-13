@@ -105,6 +105,7 @@ The website is not yet deployed. The following must be completed before producti
 - Use a persistent, backed-up PostgreSQL instance (managed backups or a scheduled `pg_dump` regime with a tested restore).
 - Media uses the Payload S3-compatible storage plugin (MinIO/LocalStack locally, Cloudflare R2 in production per `docs/decisions/0002-media-storage-strategy.md`); configure production object storage before uploading media at scale.
 - Remove the `noindex` launch gate only after the production domain, hosting and SSL are confirmed (DL-007).
-- Set `facebook` in `src/lib/social.ts` when the official public Facebook page is published.
+- Facebook is linked from the shared social config (`src/lib/social.ts`) to the official UTS page; LinkedIn remains linked alongside it.
+- Business email is prepared but not live: enquiries are stored in the database first and notified through a configurable boundary that stays a no-op until a verified domain/provider is configured — see `docs/business-email-readiness.md`. Product pages show genuine development-build screenshots (see `docs/product-content-assets.md`); OpsPilot and MOVA remain **In Development**.
 - Enable Cloudflare Turnstile on the contact form when owner Cloudflare credentials are supplied (DL-009); database-backed rate limiting, server-side validation and a honeypot are active meanwhile.
 - Complete pre-deployment CMS login and administration acceptance testing at `/admin`; this has not been performed yet.

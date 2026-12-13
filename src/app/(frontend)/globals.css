@@ -66,6 +66,28 @@
 }
 
 @layer utilities {
+  /* Scroll reveal: armed only after mount via Reveal.tsx; reduced-motion
+     users get an instant transition from the global reset above. */
+  .reveal {
+    opacity: 0;
+    transform: translateY(14px);
+    transition:
+      opacity 0.55s ease-out,
+      transform 0.55s ease-out;
+  }
+  .reveal-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .card-lift {
+    transition:
+      transform 0.25s ease-out,
+      box-shadow 0.25s ease-out;
+  }
+  .card-lift:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgb(0 16 64 / 0.12);
+  }
   /* CMS rich-text rendering for editorial pages */
   .richtext {
     @apply text-[17px] leading-relaxed text-slate-700;

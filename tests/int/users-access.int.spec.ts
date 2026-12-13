@@ -296,6 +296,26 @@ describe('Stage 2A user roles and access control', () => {
   })
 
   it('guards self-deletion and deletion/demotion of the last super-admin', async () => {
+    // Multiple-super-admin support (2026-12-13 governance decision): while
+    // a second active Super Administrator exists, either may be suspended
+    // and reactivated by the other.
+    const suspendedSecond = await payload.update({
+      collection: 'users',
+      id: secondSuper.user.id,
+      data: { isActive: false },
+      overrideAccess: false,
+      user: superAdmin.user,
+    })
+    expect(suspendedSecond.isActive).toBe(false)
+    const reactivatedSecond = await payload.update({
+      collection: 'users',
+      id: secondSuper.user.id,
+      data: { isActive: true },
+      overrideAccess: false,
+      user: superAdmin.user,
+    })
+    expect(reactivatedSecond.isActive).toBe(true)
+
     // Remove the second super-admin, leaving exactly one (superAdmin), then
     // prove the remaining super-admin cannot delete or demote itself.
     await payload.delete({
@@ -339,5 +359,15 @@ describe('Stage 2A user roles and access control', () => {
         user: superAdmin.user,
       }),
     ).rejects.toThrow(/last Super Administrator/i)
+
+    await expect(
+      payload.update({
+        collection: 'users',
+        id: superAdmin.user.id,
+        data: { isActive: false },
+        overrideAccess: false,
+        user: superAdmin.user,
+      }),
+    ).rejects.toThrow(/last active Super Administrator/i)
   })
 })

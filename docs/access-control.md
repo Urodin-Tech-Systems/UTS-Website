@@ -130,8 +130,18 @@ explicit CI step that starts the production server - see
 - Audit history (formerly open decision 3): the AuditLogs collection and
   audit hooks were implemented with the content stage; they are not part
   of Stage 2A and are exercised by the integration suites. **Resolved.**
-- Admin boundary (open decision 1) remains the conservative ADR-0006
-  reading pending Founder confirmation; no change was made in hardening.
+- Admin boundary (open decision 1): **decided 2026-12-13.** The owner is
+  initially the sole Super Administrator as an operating state, not a
+  permanent restriction. Multiple Super Administrators are supported: a
+  Super Administrator can create/appoint and revoke other Super
+  Administrators and suspend/reactivate accounts. `admin` is the delegated
+  lower-privilege operational role (content/media and non-super account
+  operations only; it cannot assign `super-admin`, manage super-admin
+  accounts, or escalate itself). See ADR-0006 addendum (2026-12-13).
+  A further continuity guard now refuses suspension of the last _active_
+  Super Administrator (`assertNotLastActiveSuperAdminSuspension`), alongside
+  the existing self-deletion and last-super-admin demotion/deletion guards;
+  verified by unit and Local API integration tests.
 
 Clean-database deployment path (also P2): against a newly created empty
 PostgreSQL database, `NODE_ENV=production pnpm payload migrate` applied

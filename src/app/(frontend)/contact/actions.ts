@@ -5,6 +5,7 @@ import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { ENQUIRY_CATEGORIES } from '@/access/enquiries'
 import { getClientIp } from '@/access/rate-limit'
+import { notifyNewEnquiry } from '@/lib/enquiry-notifications'
 
 export interface EnquiryState {
   status: 'idle' | 'success' | 'error'
@@ -89,6 +90,23 @@ export async function submitEnquiry(
         payload,
         user: undefined,
       } as never,
+    })
+    // Business-email boundary: notify only after the enquiry is stored.
+    // notifyNewEnquiry never throws, and is a no-op until an email provider
+    // is configured, so the stored enquiry is unaffected either way.
+    const createdRecord = created as {
+      reference?: unknown
+      category?: unknown
+      subject?: unknown
+      name?: unknown
+      email?: unknown
+    }
+    await notifyNewEnquiry(payload as never, {
+      reference: typeof createdRecord.reference === 'string' ? createdRecord.reference : undefined,
+      category: typeof createdRecord.category === 'string' ? createdRecord.category : category,
+      subject: typeof createdRecord.subject === 'string' ? createdRecord.subject : subject,
+      name: typeof createdRecord.name === 'string' ? createdRecord.name : name,
+      email: typeof createdRecord.email === 'string' ? createdRecord.email : email,
     })
     return {
       status: 'success',

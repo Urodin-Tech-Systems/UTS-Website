@@ -298,31 +298,31 @@ export const SEED_DOCS: SeedDoc[] = [
       availabilityStatus: 'in-development',
       productCategory: 'IT Operations & Infrastructure Management Platform',
       summary:
-        'A developing platform focused on providing a structured foundation for IT operations and infrastructure management.',
+        'A multi-tenant IT operations and infrastructure management platform in development, helping organisations manage IT assets, sites and infrastructure resources with improved visibility and accountability.',
       seo: {
         metaTitle: 'OpsPilot — IT Operations Platform in Development | UTS',
         metaDescription:
-          'UTS OpsPilot is an in-development, secure multi-tenant platform foundation for IT operations and infrastructure management. Not yet commercially available.',
+          'UTS OpsPilot is an in-development multi-tenant IT operations and infrastructure management platform with tenant isolation, access control and inventory foundations. Not yet commercially available.',
       },
       features: [
-        'IT operations and infrastructure management.',
-        'Infrastructure asset and inventory lifecycle management.',
-        'Organisational and tenant-aware architecture.',
-        'Identity and access control.',
-        'Auditability and operational accountability.',
-        'Future AI-assisted operational capabilities with appropriate human oversight.',
+        'Multi-tenant architecture with PostgreSQL row-level security tenant isolation.',
+        'OIDC authentication with database-backed sessions and server-enforced permissions.',
+        'Inventory Core: organisation-scoped sites and assets, including archive and restore.',
+        'Member administration with invite, role-change and suspend/remove controls.',
+        'Asset custodians and a controlled transfer lifecycle between people.',
+        'Append-only audit events for accountable operational changes.',
       ].join('\n'),
       developmentPosition:
-        'The current engineering foundation includes a Next.js application, FastAPI services, PostgreSQL tenant foundations with row-level security, an OIDC/PKCE authentication and session foundation, and a first organisation-scoped inventory slice covering sites and assets. Monitoring, incident and remediation workflows remain under development. The platform is not production-ready.',
+        'Implemented and verified in the development repository: the multi-tenant platform foundation, OIDC session and access-control engineering, Inventory Core for organisation sites and assets, member administration, asset custodianship with controlled transfers, and audit-event foundations. An audit viewer is in progress on the development branch. Monitoring, incident management, AI-assisted operations and automated remediation are deferred roadmap items, not implemented features. OpsPilot is not production-ready and has no production deployments.',
       technologyFoundation: 'Next.js, TypeScript, FastAPI and PostgreSQL.',
       importantNote:
-        'Live infrastructure monitoring, automated remediation, operational dashboards and fully implemented asset management are not currently available. These are product development directions, not completed commercial features.',
+        'OpsPilot has not been commercially released. Live infrastructure monitoring, incident management and automated remediation are not currently available. Screenshots shown on this page are from a development build using demonstration data.',
       body: toLexical([
         {
-          p: 'IT environments involve systems, infrastructure, users, assets and operational responsibilities that need to be managed carefully. OpsPilot is being developed to address this space through a centralised platform designed around IT operations and infrastructure management.',
+          p: 'Organisations depend on IT assets, sites and infrastructure resources that must be identified, assigned and accounted for. OpsPilot is being developed as a multi-tenant platform to give operations teams structured visibility over those resources and progressively establish disciplined IT operations workflows.',
         },
         {
-          p: 'Its engineering direction emphasises secure multi-tenant architecture, controlled access, tenant isolation and accountable operational processes.',
+          p: 'Its engineering emphasises secure tenancy: identity and access control, database-enforced tenant isolation, permission-aware interfaces and auditable changes to assets, custodians and membership.',
         },
       ]),
     },
@@ -337,23 +337,21 @@ export const SEED_DOCS: SeedDoc[] = [
       availabilityStatus: 'in-development',
       productCategory: 'Management & Operations Value Application',
       summary:
-        'A configurable platform being developed to help organisations digitise requests, approvals, resources and everyday operational processes.',
+        'An enterprise management and operations platform in development, designed to help organisations structure operations, manage organisational information and progressively support configurable workflows, approvals and resource accountability.',
       seo: {
         metaTitle: 'MOVA — Operations & Workflow Platform in Development | UTS',
         metaDescription:
-          'MOVA (Management & Operations Value Application) is an in-development configurable platform for digitising requests, approvals and operational workflows.',
+          'MOVA (Management & Operations Value Application) is an in-development enterprise operations platform. Organisation profile management is implemented; further business modules are planned. Not yet commercially available.',
       },
       features: [
-        'Organisational and departmental structures.',
-        'User roles and permissions.',
-        'Configurable requests and forms.',
-        'Approval workflows.',
-        'Rejection, correction and resubmission processes.',
-        'Resource and operational records.',
-        'Documents and supporting evidence.',
-        'Auditability and workflow history.',
-        'Dashboards and operational visibility.',
-        'Modular expansion as requirements evolve.',
+        'Implemented: organisation profile management, including identity, contact, address, localisation and financial configuration.',
+        'Implemented: server-resolved organisation context with deny-by-default permissions and tenant isolation.',
+        'Implemented: changed-field audit trail and a permission-aware application shell.',
+        'Planned: department hierarchy and organisational structures beyond the core profile.',
+        'Planned: sites, stores, procurement and stock management.',
+        'Planned: finance, asset and resource management modules.',
+        'Planned: configurable approval workflows with correction and resubmission.',
+        'Planned: operational reporting and offline-ready synchronisation.',
       ].join('\n'),
       designPrinciples: [
         'Configuration over unnecessary custom coding.',
@@ -366,20 +364,17 @@ export const SEED_DOCS: SeedDoc[] = [
         'Reusable forms, approvals and workflow components.',
       ].join('\n'),
       developmentPosition:
-        'MOVA has entered its engineering-foundation stage. Current work establishes the application foundation, tenant and organisation architecture, database isolation controls and engineering quality processes. The main business workflow modules are not yet implemented.',
+        'Implemented and merged to the MOVA repository main branch: the application foundation, authentication, server-verified tenant and organisation context, and organisation profile management (Slice C), with automated backend, PostgreSQL row-level-security and frontend tests passing in hosted CI. MOVA has not been deployed or commercially released, and the business modules listed as planned are not yet implemented.',
       technologyFoundation:
         'Next.js, React, TypeScript, Tailwind CSS, Python, Django REST Framework and PostgreSQL.',
       importantNote:
-        'MOVA is not a completed ERP, and the product-direction modules listed here are not all available. They describe the direction of development, verified against the current MOVA engineering-foundation codebase.',
+        'MOVA is not a completed ERP and is not deployed. Features marked as planned describe the direction of development, not available functionality. Screenshots shown on this page are from a development build using demonstration data.',
       body: toLexical([
         {
-          p: 'Many organisations still manage important internal activities through paper forms, spreadsheets, emails, messages and separate departmental records. These approaches can make it difficult to track requests, understand approval progress, manage responsibilities and maintain a clear history of decisions.',
+          p: 'Many organisations still manage internal activities through paper forms, spreadsheets, emails and separate departmental records, which makes responsibilities, progress and decision history hard to follow. MOVA is being developed to structure organisational information and operations in one accountable platform.',
         },
         {
-          p: 'MOVA is being developed to bring these activities into structured digital workflows.',
-        },
-        {
-          p: 'Its defining principle is configurability: organisations should be able to adapt appropriate parts of the platform to their structures, roles, policies and operational requirements without needing source-code changes for every routine variation.',
+          p: 'Its defining principle is configurability: organisations should be able to adapt appropriate parts of the platform to their structures, roles, policies and requirements without source-code changes for every routine variation. Work so far has established the secure foundation and organisation profile management; the wider business modules remain under development.',
         },
       ]),
     },

@@ -1,6 +1,6 @@
 # ADR-0006: CMS Roles and Server-Side Access Control (Stage 2A)
 
-- **Status:** Accepted for Stage 2A implementation; admin boundary pending Founder confirmation (see `docs/access-control.md`)
+- **Status:** Accepted. Admin/super-admin boundary decided by the Founder/Project Owner on 2026-12-13 (see addendum below and `docs/access-control.md`)
 - **Date:** 2026-12-11
 - **Decision owner:** Founder / Project Owner (boundary decision); Main Engineering Agent (implementation)
 - **Related requirements:** SRS §3, §4.10 (AUTH-001…007), §9.1, §10, §15.3, §17; Project Plan §12.1
@@ -57,3 +57,31 @@ revocation after suspension are now verified by automated tests at the
 HTTP boundary (`tests/int/http-authz.int.spec.ts`); see
 `docs/access-control.md` (hardening update) and
 `docs/verification-2026-12-13-hardening.md`.
+
+## Addendum (2026-12-13 owner governance decision — supersedes the pending confirmation above)
+
+The Founder/Project Owner has decided the boundary that was previously
+awaiting confirmation:
+
+- **Initial operating state:** the owner (Fortune Mbwana) is the first and
+  initially sole Super Administrator, provisioned through `pnpm create:admin`.
+  This is an operating state, not a permanent single-person restriction.
+- **Multiple Super Administrators are supported.** A Super Administrator
+  may create another Super Administrator, change an eligible user's role to
+  Super Administrator, revoke that privilege from another account, and
+  suspend/reactivate accounts. This supports delegation, extended absence,
+  illness or incapacity, and emergency continuity. Authority derives from
+  the securely managed role — no identity or email is hardcoded in code.
+- **Administrator is the delegated, lower-privilege operational role** for
+  assistants and operational support: it may manage approved content, media
+  and non-super user accounts, but it cannot assign the Super Administrator
+  role, manage Super Administrator accounts, or escalate its own privileges.
+  Enforcement is server-side (`canAssignRole`, `canManageUserAccount`,
+  collection/field access and hooks) across REST, GraphQL and the Local API.
+- **Continuity safeguards:** guards refuse self-deletion, demotion, deletion
+  or suspension of the last active Super Administrator, so the business
+  cannot accidentally lock itself out. Suspending one of two (or more)
+  Super Administrators remains allowed and revokes that account's sessions
+  immediately (AUTH-007).
+- No public administrator registration is introduced; first-account
+  provisioning remains the controlled script above.
