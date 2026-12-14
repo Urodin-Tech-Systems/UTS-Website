@@ -7,7 +7,8 @@ export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: 'About Urodin Tech Systems',
-  description: 'About Urodin Tech Systems (UTS), a Malawi-based technology and software engineering business. Innovating Tomorrow. Empowering Business Today.',
+  description:
+    'About Urodin Tech Systems (UTS), a Malawi-based technology and software engineering business. Innovating Tomorrow. Empowering Business Today.',
   robots: { index: false, follow: false },
 }
 
@@ -34,16 +35,31 @@ export default async function AboutPage() {
           ) : (
             <div className="richtext">
               <h2>Who We Are</h2>
-              {FALLBACK.map((p) => <p key={p.slice(0, 20)}>{p}</p>)}
+              {FALLBACK.map((p) => (
+                <p key={p.slice(0, 20)}>{p}</p>
+              ))}
               <h2>Our Vision</h2>
-              <p>To become a recognised technology business delivering useful software products and dependable digital solutions that contribute to business and institutional development.</p>
+              <p>
+                To become a recognised technology business delivering useful software products and
+                dependable digital solutions that contribute to business and institutional
+                development.
+              </p>
               <h2>Our Mission</h2>
-              <p>To design, develop and deliver reliable, practical and cost-conscious technology products and services that help businesses and institutions improve operations, manage resources, connect systems and achieve sustainable digital transformation.</p>
+              <p>
+                To design, develop and deliver reliable, practical and cost-conscious technology
+                products and services that help businesses and institutions improve operations,
+                manage resources, connect systems and achieve sustainable digital transformation.
+              </p>
             </div>
           )}
         </article>
       </Container>
-      <CtaBand heading="Have a technology requirement in mind?" copy="Whether you need a business management system, a website, software development or support with your IT environment, let's discuss the problem and identify a practical way forward." label="Contact UTS" href="/contact" />
+      <CtaBand
+        heading="Have a technology requirement in mind?"
+        copy="Whether you need a business management system, a website, software development or support with your IT environment, let's discuss the problem and identify a practical way forward."
+        label="Contact UTS"
+        href="/contact"
+      />
     </>
   )
 }

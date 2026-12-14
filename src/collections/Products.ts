@@ -7,7 +7,9 @@ const fields: Field[] = [
   {
     name: 'productCategory',
     type: 'text',
-    admin: { description: 'Category line shown under the product name (for example, platform type).' },
+    admin: {
+      description: 'Category line shown under the product name (for example, platform type).',
+    },
   },
   {
     name: 'technologyFoundation',

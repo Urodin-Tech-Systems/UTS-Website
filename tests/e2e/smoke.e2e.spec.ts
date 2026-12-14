@@ -7,14 +7,18 @@ test.describe('Foundation smoke', () => {
     await expect(page.locator('h1')).toHaveText(
       'Technology that works around the way your business operates.',
     )
-    await expect(page.getByText('Innovating Tomorrow. Empowering Business Today.').first()).toBeVisible()
+    await expect(
+      page.getByText('Innovating Tomorrow. Empowering Business Today.').first(),
+    ).toBeVisible()
     await expect(page.getByRole('link', { name: 'Explore Our Services' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'View Our Products' })).toBeVisible()
   })
 
   test('primary navigation uses Projects and never Work or Smart POS', async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByRole('navigation', { name: 'Primary' }).getByText('Projects')).toBeVisible()
+    await expect(
+      page.getByRole('navigation', { name: 'Primary' }).getByText('Projects'),
+    ).toBeVisible()
     await expect(page.getByText('Smart POS')).toHaveCount(0)
     await expect(page.getByText('Merchant Inventory')).toHaveCount(0)
   })
@@ -52,10 +56,14 @@ test.describe('Foundation smoke', () => {
     await page.getByLabel(/Email address/).fill('tester@example.com')
     await page.getByLabel(/Area of interest/).selectOption('other')
     await page.getByLabel(/Subject/).fill('Website enquiry (automated test)')
-    await page.getByLabel(/Message/).fill('This is an automated end-to-end test enquiry. Please ignore it.')
+    await page
+      .getByLabel(/Message/)
+      .fill('This is an automated end-to-end test enquiry. Please ignore it.')
     await page.getByRole('button', { name: 'Send Enquiry' }).click()
     await expect(
-      page.getByText('Thank you for contacting Urodin Tech Systems. Your enquiry has been received.'),
+      page.getByText(
+        'Thank you for contacting Urodin Tech Systems. Your enquiry has been received.',
+      ),
     ).toBeVisible({ timeout: 30000 })
   })
 

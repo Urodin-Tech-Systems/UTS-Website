@@ -1,6 +1,12 @@
 import { APIError } from 'payload'
 
-import { canAssignRole, getUserRole, isSuperAdmin, isSelf } from './helpers'
+import {
+  canAssignRole,
+  getUserRole,
+  isOrganisationOwnerUser,
+  isSuperAdmin,
+  isSelf,
+} from './helpers'
 import { isUserRole, type RoleUserLike } from './roles'
 
 export interface RoleAssignmentContext {
@@ -68,13 +74,49 @@ export function assertNotLastSuperAdminDemotion({
   currentRole,
   targetRole,
   superAdminCount,
+  targetIsOwner,
 }: {
   currentRole?: unknown
   targetRole?: unknown
   superAdminCount: number
+  targetIsOwner?: boolean
 }): void {
+  if (targetIsOwner && currentRole === 'super-admin' && targetRole !== 'super-admin') {
+    throw new APIError('Cannot demote the Organisation Owner account.', 403)
+  }
   if (currentRole === 'super-admin' && targetRole !== 'super-admin' && superAdminCount <= 1) {
     throw new APIError('Cannot demote the last Super Administrator.', 403)
+  }
+}
+
+/**
+ * Owner-lockout safeguard (2026-12-13 governance decision): the last
+ * *active* Super Administrator cannot be suspended. Multiple Super
+ * Administrators are fully supported — while at least one other active
+ * Super Administrator remains, suspension proceeds normally.
+ */
+export function assertNotLastActiveSuperAdminSuspension({
+  currentRole,
+  targetIsActiveNow,
+  targetIsActiveNext,
+  activeSuperAdminCount,
+  targetIsOwner,
+}: {
+  currentRole?: unknown
+  targetIsActiveNow?: unknown
+  targetIsActiveNext?: unknown
+  activeSuperAdminCount: number
+  targetIsOwner?: boolean
+}): void {
+  const suspending = targetIsActiveNext === false && targetIsActiveNow !== false
+  if (targetIsOwner && currentRole === 'super-admin' && suspending) {
+    throw new APIError(
+      'Cannot suspend the Organisation Owner account (last active Super Administrator safeguard).',
+      403,
+    )
+  }
+  if (currentRole === 'super-admin' && suspending && activeSuperAdminCount <= 1) {
+    throw new APIError('Cannot suspend the last active Super Administrator.', 403)
   }
 }
 
@@ -83,16 +125,27 @@ export function assertDeletableUser({
   targetId,
   targetRole,
   superAdminCount,
+  targetIsOwner,
 }: {
   actor?: RoleUserLike | null
   targetId: number | string
   targetRole?: unknown
   superAdminCount: number
+  targetIsOwner?: boolean
 }): void {
   if (actor && isSelf(actor, targetId)) {
     throw new APIError('You cannot delete your own administrator account.', 403)
   }
-  if (targetRole === 'super-admin' && superAdminCount <= 1) {
+  // Authenticated paths only: actor === undefined is the trusted
+  // server-side boundary (provisioning scripts and test cleanup running
+  // with overrideAccess), which already holds database credentials.
+  // Every real API actor, including the Owner themselves, is refused —
+  // for the Owner unconditionally, and for the last Super Administrator
+  // on authenticated paths.
+  if (actor && targetIsOwner) {
+    throw new APIError('Cannot delete the Organisation Owner account.', 403)
+  }
+  if (actor && targetRole === 'super-admin' && superAdminCount <= 1) {
     throw new APIError('Cannot delete the last Super Administrator.', 403)
   }
 }
@@ -104,4 +157,39 @@ export function assertUserActive(user: RoleUserLike | null | undefined): void {
   }
 }
 
-export { getUserRole }
+/**
+ * Organisation Owner designation rules: exactly one protected owner exists;
+ * the designation can be granted only by trusted provisioning (no actor,
+ * e.g. `scripts/create-admin.ts`) or by the Owner themselves when no owner
+ * exists yet, and it can never be removed through a user update.
+ */
+export function assertOrganisationOwnerDesignation({
+  actorPresent,
+  actorIsOwner,
+  currentIsOwner,
+  nextIsOwner,
+  hasExistingOwner,
+}: {
+  actorPresent: boolean
+  actorIsOwner: boolean
+  currentIsOwner?: unknown
+  nextIsOwner?: unknown
+  hasExistingOwner: boolean
+}): void {
+  if (currentIsOwner === true && nextIsOwner === false) {
+    throw new APIError('The Organisation Owner designation cannot be removed.', 403)
+  }
+  if (nextIsOwner === true && currentIsOwner !== true) {
+    if (hasExistingOwner) {
+      throw new APIError('An Organisation Owner already exists.', 403)
+    }
+    if (actorPresent && !actorIsOwner) {
+      throw new APIError(
+        'Only the Organisation Owner may designate an Organisation Owner account.',
+        403,
+      )
+    }
+  }
+}
+
+export { getUserRole, isOrganisationOwnerUser }

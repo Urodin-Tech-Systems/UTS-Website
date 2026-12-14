@@ -102,3 +102,74 @@ conservative reading above (ADR-0006). Confirmation or change is requested:
 3. **Audit history (§3.2, CMS-013):** not implemented in Stage 2A (no audit
    collection exists yet). Confirm it is scheduled with the content-model
    stage rather than expected now.
+
+## Hardening verification update (2026-12-13)
+
+The Stage 2A text above is preserved for traceability. Post-push hardening
+(P2) additionally verified this model at the real HTTP boundary, with JWTs
+issued by `POST /api/users/login` against a production-mode server
+(`tests/int/http-authz.int.spec.ts`, 8/8 passed locally; wired as an
+explicit CI step that starts the production server - see
+`.github/workflows/ci.yml`):
+
+- REST: anonymous denial on users/enquiries; published-only public posts;
+  author own-draft read and publish refusal; admin cannot mint a
+  super-admin (403) but can create non-super users; editor cannot create
+  users; author role-escalation PATCH refused with the target role
+  unchanged; enquiries restricted to super-admin and enquiry-manager
+  (admin receives 403).
+- GraphQL: anonymous `Users`/`Enquiries` queries return Forbidden errors;
+  editor `Users` query returns only their own account; enquiry-manager
+  `Enquiries` query succeeds; author `Enquiries` query is denied.
+- Suspended sessions (AUTH-007, formerly open decision 2): genuinely
+  verified. A JWT issued before suspension is refused after `isActive`
+  is set to false (protected REST reads denied; fresh login returns 403).
+  Enforcement is the `assertActiveSession` beforeRead/beforeChange/
+  beforeDelete/beforeOperation hooks plus fail-closed helpers, so this
+  does not depend on the client discarding the token. **Resolved.**
+- Audit history (formerly open decision 3): the AuditLogs collection and
+  audit hooks were implemented with the content stage; they are not part
+  of Stage 2A and are exercised by the integration suites. **Resolved.**
+- Admin boundary (open decision 1): **decided 2026-12-13.** The owner is
+  initially the sole Super Administrator as an operating state, not a
+  permanent restriction. Multiple Super Administrators are supported: a
+  Super Administrator can create/appoint and revoke other Super
+  Administrators and suspend/reactivate accounts. `admin` is the delegated
+  lower-privilege operational role (content/media and non-super account
+  operations only; it cannot assign `super-admin`, manage super-admin
+  accounts, or escalate itself). See ADR-0006 addendum (2026-12-13).
+  A further continuity guard now refuses suspension of the last _active_
+  Super Administrator (`assertNotLastActiveSuperAdminSuspension`), alongside
+  the existing self-deletion and last-super-admin demotion/deletion guards;
+  verified by unit and Local API integration tests.
+
+Clean-database deployment path (also P2): against a newly created empty
+PostgreSQL database, `NODE_ENV=production pnpm payload migrate` applied
+all migrations successfully (production config has `push: false`), and
+`pnpm create:admin` created the first Super Administrator from
+environment-supplied credentials, refused a shorter-than-12-character
+password, refused a duplicate email, and refused a second provisioning
+run once a Super Administrator exists. Exactly one user remained.
+
+Rate-limiting security notes (audit corrections, 2026-12-13): the
+Enquiries `beforeValidate` hook rate-limits every genuine HTTP create
+exactly once and no client-controlled header or field can exempt a
+request (regression-tested at integration and HTTP level with the
+former forged marker). `consumeRateLimit` rejects key material that
+does not start with the bucket identity, protecting the globally unique
+`keyHash`. The limiter is database-backed and find-then-update — not
+fully atomic under high concurrency — and honours forwarded client-IP
+headers only when `RATE_LIMIT_TRUST_PROXY_HEADERS=true` behind a known
+trusted proxy. See `docs/development-setup.md` §11.
+
+## Organisation Owner governance (2026-12-13 final correction)
+
+There is exactly one permanent **Organisation Owner**: the account provisioned by `pnpm create:admin` at first setup, designated by the server-managed `isOrganisationOwner` attribute (never by email or display name, and never removable through the API). The Owner is a Super Administrator with additional protection:
+
+- The Owner account **cannot be deleted, suspended, demoted or deactivated** by any authenticated actor, including the Owner themselves (assertDeletableUser, assertNotLastSuperAdminDemotion, assertNotLastActiveSuperAdminSuspension with `targetIsOwner`). The single exception is the trusted server-side boundary (no actor, `overrideAccess: true` scripts/test cleanup), which already holds database credentials and is unreachable from the public API.
+- **No other administrator may modify the Owner account at all.** The Users `beforeChange` hook re-reads the actor from the database and refuses any update to the Owner by a non-owner actor; the designation can be granted only by trusted provisioning or the Owner when no owner exists, and a second designation is refused (`assertOrganisationOwnerDesignation`). The field is write-locked in the CMS (`update: () => false`).
+- **Additional Super Administrators** are delegated, revocable administrators: the Owner can promote, demote, suspend, reactivate and delete them, and suspending one revokes their existing sessions immediately (AUTH-007 hooks). They retain normal super-admin user-management powers over non-owner accounts but can never touch the Owner.
+- **Continuity:** while the Owner is active they satisfy the continuity requirement; the pre-existing last-active-super-admin guards (demotion/deletion/suspension) still protect the remaining additional Super Administrators from accidental lockout. Recovery from a lost owner remains a trusted operator procedure (database-level), never a public endpoint.
+- **Administrator** remains the delegated operational role: no super-admin assignment, no super-admin account management, no self-escalation. Editor/Author/Enquiry Manager restrictions are unchanged.
+
+Verified by unit tests (`tests/unit/access.spec.ts`), Local API integration tests (`tests/int/users-access.int.spec.ts`, including owner-protection attempts by an additional Super Administrator and by the Owner) and REST/GraphQL HTTP tests (`tests/int/http-authz.int.spec.ts`). First-owner provisioning remains `pnpm create:admin` (now stamps `isOrganisationOwner: true`; migration `20261213_172205_add_organisation_owner` adds the column, default `false`).

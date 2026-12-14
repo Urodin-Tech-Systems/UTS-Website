@@ -38,7 +38,7 @@ export async function recordAudit(req: PayloadRequest, entry: AuditEntry): Promi
   }
 }
 
-/** Material-change audit: creates, status transitions, role/suspension changes. */
+/** Material-change audit: creates, status transitions, role/suspension/owner-designation changes. */
 export function auditAfterChange(entitySlug: string): CollectionAfterChangeHook {
   return async ({ doc, previousDoc, operation, req }) => {
     if (operation === 'create') {
@@ -69,22 +69,25 @@ export function auditBeforeDelete(entitySlug: string): CollectionBeforeDeleteHoo
   }
 }
 
-function summarize(doc: Record<string, unknown> | undefined): string | undefined {
+export function summarize(doc: Record<string, unknown> | undefined): string | undefined {
   if (!doc) return undefined
   const parts: string[] = []
   if (typeof doc.status === 'string') parts.push(`status=${doc.status}`)
   if (typeof doc.role === 'string') parts.push(`role=${doc.role}`)
   if (doc.isActive === false) parts.push('suspended')
+  // Owner designation is a material change: without this, a
+  // designation-only update produces no diff summary and no audit row.
+  if (doc.isOrganisationOwner === true) parts.push('organisation-owner')
   return parts.join('; ') || undefined
 }
 
-function diffSummary(
+export function diffSummary(
   prev: Record<string, unknown> | undefined,
   next: Record<string, unknown> | undefined,
 ): string | undefined {
   if (!prev || !next) return summarize(next)
   const parts: string[] = []
-  for (const key of ['status', 'role', 'isActive']) {
+  for (const key of ['status', 'role', 'isActive', 'isOrganisationOwner']) {
     if (prev[key] !== next[key])
       parts.push(`${key}: ${String(prev[key] ?? '—')} → ${String(next[key] ?? '—')}`)
   }

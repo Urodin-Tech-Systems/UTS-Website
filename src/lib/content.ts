@@ -2,6 +2,7 @@
 import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { COMPANY } from './brand'
+import { buildNavTree, type NavItemLike } from './navigation'
 
 export type PublishedDoc = Record<string, unknown> & {
   id: number
@@ -15,6 +16,49 @@ export type PublishedDoc = Record<string, unknown> & {
 
 async function payload() {
   return getPayload({ config: await config })
+}
+
+/**
+ * Published CMS navigation as a two-level tree (BR-03), or null when the
+ * CMS has no usable navigation (empty collection, unavailable database)
+ * so the caller can fall back to the approved static NAV_ITEMS.
+ */
+export async function getNavigationItems(): Promise<NavItemLike[] | null> {
+  try {
+    const client = await payload()
+    const result = await client.find({
+      collection: 'navigation',
+      where: { status: { equals: 'published' } },
+      sort: 'order',
+      limit: 100,
+      depth: 1,
+      overrideAccess: false,
+    })
+    // Navigation retrieval is capped at 100 published records. If more
+    // exist, the excess cannot influence the public header, so surface a
+    // server-side diagnostic instead of truncating silently.
+    if (result.totalDocs > 100) {
+      client.logger.warn({
+        msg: 'published_navigation_truncated',
+        totalDocs: result.totalDocs,
+        limit: 100,
+      })
+    }
+    const items = buildNavTree(result.docs as never[], {
+      onInvalid: (reason, doc) => {
+        // Server-side diagnostic only: reason + id, never visitor-facing
+        // and never leaking labels/URLs into public output.
+        client.logger.warn({
+          msg: 'invalid_published_navigation_excluded',
+          reason,
+          navigationId: doc.id,
+        })
+      },
+    })
+    return items.length ? items : null
+  } catch {
+    return null
+  }
 }
 
 /** Published documents from the CMS (public access: published only, per collection access rules). */
@@ -122,13 +166,16 @@ export function meta(doc: PublishedDoc | null, fallbackTitle: string, fallbackDe
 
 export function lines(value: unknown): string[] {
   if (typeof value !== 'string') return []
-  return value.split('\n').map((l) => l.trim()).filter(Boolean)
+  return value
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
 }
 
 export function str(value: unknown): string {
   return typeof value === 'string' ? value : ''
 }
-import "server-only"
+import 'server-only'
 /** Homepage hero copy from Site Settings global (homepage group), MD-approved fallbacks. */
 async function heroFromGlobal(): Promise<{ title: string; summary: string }> {
   const fallback = {
@@ -140,7 +187,10 @@ async function heroFromGlobal(): Promise<{ title: string; summary: string }> {
     const { getPayload } = await import('payload')
     const config = (await import('@/payload.config')).default
     const client = await getPayload({ config: await config })
-    const doc = (await client.findGlobal({ slug: 'site-settings', overrideAccess: false })) as unknown as {
+    const doc = (await client.findGlobal({
+      slug: 'site-settings',
+      overrideAccess: false,
+    })) as unknown as {
       homepage?: { heroTitle?: string; heroSummary?: string }
     }
     return {

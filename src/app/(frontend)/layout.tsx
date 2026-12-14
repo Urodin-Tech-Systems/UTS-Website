@@ -1,7 +1,8 @@
 ﻿import type { Metadata } from 'next'
 import React from 'react'
 import { Navigation, Footer } from '@/components/layout'
-import { getSiteInfo } from '@/lib/content'
+import { NAV_ITEMS } from '@/components/layout/nav-data'
+import { getNavigationItems, getSiteInfo } from '@/lib/content'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -17,15 +18,21 @@ export const metadata: Metadata = {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const site = await getSiteInfo()
+  const [site, cmsNav] = await Promise.all([getSiteInfo(), getNavigationItems()])
+  const navItems = cmsNav ?? NAV_ITEMS
   return (
     <html lang="en">
       <body className="flex min-h-screen flex-col bg-white text-navy antialiased">
-        <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-navy focus:px-4 focus:py-2 focus:text-white">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-navy focus:px-4 focus:py-2 focus:text-white"
+        >
           Skip to main content
         </a>
-        <Navigation />
-        <main id="main-content" className="flex-1">{children}</main>
+        <Navigation items={navItems} />
+        <main id="main-content" className="flex-1">
+          {children}
+        </main>
         <Footer site={site} />
       </body>
     </html>

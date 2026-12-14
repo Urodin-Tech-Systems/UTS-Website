@@ -11,10 +11,25 @@ import { auditAfterChange, auditBeforeDelete } from '../access/audit'
 import {
   assertDeletableUser,
   assertNotLastSuperAdminDemotion,
+  assertNotLastActiveSuperAdminSuspension,
+  assertOrganisationOwnerDesignation,
   assertRoleAssignmentAllowed,
   assertUserActive,
 } from '../access/guards'
-import { canManageUsers, getUserRole, isActiveUser, isAdmin, isSuperAdmin } from '../access/helpers'
+import {
+  canManageUsers,
+  getUserRole,
+  isActiveUser,
+  isAdmin,
+  isOrganisationOwnerUser,
+  isSuperAdmin,
+} from '../access/helpers'
+import {
+  RATE_LIMIT_POLICIES,
+  assertRateLimit,
+  getClientIp,
+  hashIdentifier,
+} from '../access/rate-limit'
 import { ROLE_OPTIONS } from '../access/roles'
 import { isSecureDeployment } from '../lib/env'
 
@@ -81,6 +96,11 @@ export const Users: CollectionConfig = {
   slug: 'users',
   admin: {
     useAsTitle: 'email',
+    // The Owner must be identifiable at a glance in the list: the protected
+    // Owner (isOrganisationOwner = true) stands apart from delegated Super
+    // Administrators, who may be appointed/demoted/suspended/removed by the
+    // Owner but can never touch the Owner account.
+    defaultColumns: ['email', 'name', 'role', 'isActive', 'isOrganisationOwner'],
   },
   auth: {
     // Session cookie is HttpOnly by default. Secure follows the configured public URL,
@@ -125,6 +145,57 @@ export const Users: CollectionConfig = {
           isFirstUser,
         })
 
+        // Organisation Owner governance (2026-12-13): exactly one
+        // protected owner account exists. The designation is granted only
+        // by trusted provisioning (no actor) or the Owner themselves, can
+        // never be removed, and no other administrator may modify the
+        // Owner account at all. Actor ownership is re-read from the
+        // database so a stale session object cannot misrepresent it.
+        const original = originalDoc as Record<string, unknown> | undefined
+        const targetIsOwner = original?.isOrganisationOwner === true
+        let actorIsOwner = false
+        if (actor) {
+          if (isOrganisationOwnerUser(actor)) {
+            actorIsOwner = true
+          } else if (actor.id !== undefined && actor.id !== null) {
+            const freshActor = await req.payload.findByID({
+              collection: 'users',
+              id: actor.id,
+              depth: 0,
+              overrideAccess: true,
+              req,
+            })
+            actorIsOwner = isOrganisationOwnerUser(freshActor)
+          }
+        }
+        if (record.isOrganisationOwner !== undefined) {
+          let hasExistingOwner = false
+          if (record.isOrganisationOwner === true && !targetIsOwner) {
+            const owners = await req.payload.find({
+              collection: 'users',
+              where: { isOrganisationOwner: { equals: true } },
+              limit: 1,
+              depth: 0,
+              overrideAccess: true,
+              req,
+            })
+            hasExistingOwner = owners.totalDocs > 0
+          }
+          assertOrganisationOwnerDesignation({
+            actorPresent: Boolean(actor),
+            actorIsOwner,
+            currentIsOwner: original?.isOrganisationOwner,
+            nextIsOwner: record.isOrganisationOwner,
+            hasExistingOwner,
+          })
+        }
+        if (operation === 'update' && targetIsOwner && actor && !actorIsOwner) {
+          throw new APIError(
+            'The Organisation Owner account is protected and cannot be modified by another administrator.',
+            403,
+          )
+        }
+
         if (
           operation === 'update' &&
           (originalDoc as Record<string, unknown> | undefined)?.role === 'super-admin' &&
@@ -143,6 +214,35 @@ export const Users: CollectionConfig = {
             currentRole: 'super-admin',
             targetRole: record.role,
             superAdminCount: supers.totalDocs,
+            targetIsOwner,
+          })
+        }
+
+        // Owner-lockout safeguard: suspending the last active Super
+        // Administrator is refused (demotion/deletion have their own
+        // guards above); with another active Super Administrator present,
+        // suspension — including of a second Super Administrator — works.
+        if (
+          operation === 'update' &&
+          (originalDoc as Record<string, unknown> | undefined)?.role === 'super-admin' &&
+          record.isActive === false
+        ) {
+          const activeSupers = await req.payload.find({
+            collection: 'users',
+            where: {
+              and: [{ role: { equals: 'super-admin' } }, { isActive: { equals: true } }],
+            },
+            limit: 1,
+            depth: 0,
+            overrideAccess: true,
+            req,
+          })
+          assertNotLastActiveSuperAdminSuspension({
+            currentRole: 'super-admin',
+            targetIsActiveNow: (originalDoc as Record<string, unknown> | undefined)?.isActive,
+            targetIsActiveNext: record.isActive,
+            activeSuperAdminCount: activeSupers.totalDocs,
+            targetIsOwner,
           })
         }
 
@@ -178,11 +278,40 @@ export const Users: CollectionConfig = {
           targetId: id,
           targetRole,
           superAdminCount,
+          targetIsOwner: (target as { isOrganisationOwner?: unknown }).isOrganisationOwner === true,
         })
       },
       auditBeforeDelete('users'),
     ],
-    beforeOperation: [assertActiveSession as CollectionBeforeOperationHook],
+    beforeOperation: [
+      assertActiveSession as CollectionBeforeOperationHook,
+      // BR-10: count every login attempt (success or failure) before any
+      // credential check runs — Payload's `login` beforeOperation fires
+      // ahead of password verification, unlike `beforeLogin`.
+      //
+      // Payload passes the operation arguments as `args`; the login body
+      // lives at `args.data` (not top-level `data`). Reading the wrong
+      // shape silently keyed every login on an empty email.
+      (async (hookArgs: unknown) => {
+        const { args, operation } = hookArgs as {
+          args?: { data?: { email?: unknown }; req?: PayloadRequest }
+          operation: string
+        }
+        if (operation === 'login' && args?.req) {
+          const email = args.data?.email
+          const ip = getClientIp(args.req.headers)
+          await assertRateLimit(args.req.payload as never, {
+            bucket: 'login',
+            keyMaterial: `login|${ip}|${hashIdentifier(typeof email === 'string' ? email : undefined)}`,
+            ...RATE_LIMIT_POLICIES.login,
+          })
+        }
+        // Return void: Payload keeps the original operation args when a
+        // beforeOperation hook returns undefined. Returning a partial
+        // args object would drop `collection` and break the operation.
+        return undefined
+      }) as unknown as CollectionBeforeOperationHook,
+    ],
     beforeLogin: [
       ({ user }) => {
         assertUserActive(user)
@@ -192,6 +321,23 @@ export const Users: CollectionConfig = {
     afterChange: [auditAfterChange('users')],
   },
   fields: [
+    // Presentational status banner (no data, no authorisation change):
+    // explains the Owner designation on every create/edit form, since the
+    // persisted flag itself is write-locked by field access below and is
+    // granted only by controlled provisioning (pnpm provision:owner).
+    {
+      name: 'organisationOwnerStatus',
+      type: 'ui',
+      admin: {
+        components: {
+          Field: {
+            path: '@/components/admin/OrganisationOwnerStatus',
+            exportName: 'OrganisationOwnerStatus',
+          },
+        },
+        disableListColumn: true,
+      },
+    },
     {
       name: 'name',
       type: 'text',
@@ -226,6 +372,29 @@ export const Users: CollectionConfig = {
         create: ({ req }) => !req.user || canManageUsers(req.user),
         read: ({ req }) => Boolean(req.user),
         update: ({ req }) => canManageUsers(req.user),
+      },
+    },
+    {
+      name: 'isOrganisationOwner',
+      type: 'checkbox',
+      label: 'Organisation Owner (protected, read-only)',
+      defaultValue: false,
+      admin: {
+        // Display-only indicator, never a designation control: the
+        // designation is granted exclusively by controlled provisioning
+        // (pnpm create:admin at bootstrap, pnpm provision:owner for late
+        // designation/recovery) and field access below write-locks it.
+        // Rendering it read-only keeps the CMS honest for every actor:
+        // no signed-in administrator can toggle it, and the server-side
+        // hooks reject designation/removal attempts regardless of the UI.
+        readOnly: true,
+        description:
+          'Permanent Organisation Owner designation (read-only): exactly one protected owner account exists. It is granted only by controlled owner provisioning (pnpm provision:owner) and can never be removed, transferred or duplicated in the CMS; the Owner account cannot be deleted, suspended or demoted.',
+      },
+      access: {
+        create: ({ req }) => !req.user || isOrganisationOwnerUser(req.user),
+        read: ({ req }) => Boolean(req.user),
+        update: () => false,
       },
     },
   ],

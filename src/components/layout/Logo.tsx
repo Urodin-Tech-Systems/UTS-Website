@@ -49,7 +49,12 @@ export function Logo({ dark = false, stacked = false }: { dark?: boolean; stacke
     >
       <LogoMark />
       <span className="leading-tight">
-        <span className={cn('block text-[17px] font-bold tracking-tight', dark ? 'text-white' : 'text-navy')}>
+        <span
+          className={cn(
+            'block text-[17px] font-bold tracking-tight',
+            dark ? 'text-white' : 'text-navy',
+          )}
+        >
           Urodin Tech Systems
         </span>
         <span

@@ -27,7 +27,11 @@ function renderInline(node: LexicalNode, key: number): React.ReactNode {
     const children = (node.children ?? []).map((c, i) => renderInline(c, i))
     if (!url) return <React.Fragment key={key}>{children}</React.Fragment>
     return (
-      <a key={key} href={url} {...(url.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}>
+      <a
+        key={key}
+        href={url}
+        {...(url.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}
+      >
         {children}
       </a>
     )
@@ -46,7 +50,9 @@ function renderBlock(node: LexicalNode, key: number): React.ReactNode {
     case 'paragraph':
       return node.children?.length ? <p key={key}>{children}</p> : null
     case 'heading': {
-      const Tag = (['h2', 'h3', 'h4', 'h5', 'h6'].includes(node.tag ?? '') ? node.tag : 'h3') as 'h2'
+      const Tag = (
+        ['h2', 'h3', 'h4', 'h5', 'h6'].includes(node.tag ?? '') ? node.tag : 'h3'
+      ) as 'h2'
       return <Tag key={key}>{children}</Tag>
     }
     case 'list': {

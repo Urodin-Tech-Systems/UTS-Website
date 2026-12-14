@@ -34,4 +34,5 @@ export interface RoleUserLike {
   id?: number | string | null
   role?: unknown
   isActive?: unknown
+  isOrganisationOwner?: unknown
 }

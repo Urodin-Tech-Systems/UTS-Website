@@ -78,6 +78,7 @@ export interface Config {
     enquiries: Enquiry;
     redirects: Redirect;
     'audit-logs': AuditLog;
+    'rate-limits': RateLimit;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -96,6 +97,7 @@ export interface Config {
     enquiries: EnquiriesSelect<false> | EnquiriesSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     'audit-logs': AuditLogsSelect<false> | AuditLogsSelect<true>;
+    'rate-limits': RateLimitsSelect<false> | RateLimitsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -157,6 +159,10 @@ export interface User {
    * Untick to suspend this administrator: login is refused and all access helpers grant no privileges. Only user administrators may change this.
    */
   isActive?: boolean | null;
+  /**
+   * Permanent Organisation Owner designation: exactly one protected owner account exists. It is granted only by controlled first-owner provisioning and can never be removed in the CMS; the Owner account cannot be deleted, suspended or demoted.
+   */
+  isOrganisationOwner?: boolean | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -659,6 +665,20 @@ export interface AuditLog {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "rate-limits".
+ */
+export interface RateLimit {
+  id: number;
+  bucket: string;
+  keyHash: string;
+  count: number;
+  windowStart: string;
+  expiresAt: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -724,6 +744,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'audit-logs';
         value: number | AuditLog;
+      } | null)
+    | ({
+        relationTo: 'rate-limits';
+        value: number | RateLimit;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -775,6 +799,7 @@ export interface UsersSelect<T extends boolean = true> {
   name?: T;
   role?: T;
   isActive?: T;
+  isOrganisationOwner?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -1011,6 +1036,19 @@ export interface AuditLogsSelect<T extends boolean = true> {
   entitySlug?: T;
   entityId?: T;
   details?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "rate-limits_select".
+ */
+export interface RateLimitsSelect<T extends boolean = true> {
+  bucket?: T;
+  keyHash?: T;
+  count?: T;
+  windowStart?: T;
+  expiresAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

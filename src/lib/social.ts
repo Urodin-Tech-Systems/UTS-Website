@@ -1,10 +1,9 @@
 /**
  * Official UTS social media configuration (single source of truth).
- * Update FACEBOOK_URL when the official public Facebook page is published;
- * the Facebook icon automatically becomes a link.
+ * Both links are the owner-supplied official public pages (2026-12-13).
+ * The icons render through SocialLinks in the footer and elsewhere.
  */
 export const SOCIAL_LINKS = {
   linkedin: 'https://www.linkedin.com/company/108231102/',
-  /** Placeholder until the official public Facebook page URL is available. Do not invent one. */
-  facebook: null as string | null,
+  facebook: 'https://www.facebook.com/share/19vgmjt9x1/',
 } as const
