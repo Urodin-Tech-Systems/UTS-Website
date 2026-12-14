@@ -21,6 +21,8 @@
     "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
     "create:admin": "cross-env NODE_OPTIONS=--no-deprecation payload run scripts/create-admin.ts",
+    "provision:owner": "cross-env NODE_OPTIONS=--no-deprecation payload run scripts/provision-owner.ts",
+    "reset:owner-password": "cross-env NODE_OPTIONS=--no-deprecation payload run scripts/reset-owner-password.ts",
     "test": "pnpm test:unit && pnpm test:int",
     "test:unit": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts tests/unit",
     "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts tests/int",

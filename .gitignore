@@ -59,3 +59,10 @@ Thumbs.db
 # Next.js / TypeScript generated
 next-env.d.ts
 *.tsbuildinfo
+
+# Local verification debris (kept on disk, never committed)
+*.exit
+owner-verify/
+run-*-temp.ps1
+scripts/temp-*.ts
+test-*.mjs

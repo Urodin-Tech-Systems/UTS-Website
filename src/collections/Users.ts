@@ -96,6 +96,11 @@ export const Users: CollectionConfig = {
   slug: 'users',
   admin: {
     useAsTitle: 'email',
+    // The Owner must be identifiable at a glance in the list: the protected
+    // Owner (isOrganisationOwner = true) stands apart from delegated Super
+    // Administrators, who may be appointed/demoted/suspended/removed by the
+    // Owner but can never touch the Owner account.
+    defaultColumns: ['email', 'name', 'role', 'isActive', 'isOrganisationOwner'],
   },
   auth: {
     // Session cookie is HttpOnly by default. Secure follows the configured public URL,
@@ -316,6 +321,23 @@ export const Users: CollectionConfig = {
     afterChange: [auditAfterChange('users')],
   },
   fields: [
+    // Presentational status banner (no data, no authorisation change):
+    // explains the Owner designation on every create/edit form, since the
+    // persisted flag itself is write-locked by field access below and is
+    // granted only by controlled provisioning (pnpm provision:owner).
+    {
+      name: 'organisationOwnerStatus',
+      type: 'ui',
+      admin: {
+        components: {
+          Field: {
+            path: '@/components/admin/OrganisationOwnerStatus',
+            exportName: 'OrganisationOwnerStatus',
+          },
+        },
+        disableListColumn: true,
+      },
+    },
     {
       name: 'name',
       type: 'text',
@@ -355,10 +377,19 @@ export const Users: CollectionConfig = {
     {
       name: 'isOrganisationOwner',
       type: 'checkbox',
+      label: 'Organisation Owner (protected, read-only)',
       defaultValue: false,
       admin: {
+        // Display-only indicator, never a designation control: the
+        // designation is granted exclusively by controlled provisioning
+        // (pnpm create:admin at bootstrap, pnpm provision:owner for late
+        // designation/recovery) and field access below write-locks it.
+        // Rendering it read-only keeps the CMS honest for every actor:
+        // no signed-in administrator can toggle it, and the server-side
+        // hooks reject designation/removal attempts regardless of the UI.
+        readOnly: true,
         description:
-          'Permanent Organisation Owner designation: exactly one protected owner account exists. It is granted only by controlled first-owner provisioning and can never be removed in the CMS; the Owner account cannot be deleted, suspended or demoted.',
+          'Permanent Organisation Owner designation (read-only): exactly one protected owner account exists. It is granted only by controlled owner provisioning (pnpm provision:owner) and can never be removed, transferred or duplicated in the CMS; the Owner account cannot be deleted, suspended or demoted.',
       },
       access: {
         create: ({ req }) => !req.user || isOrganisationOwnerUser(req.user),

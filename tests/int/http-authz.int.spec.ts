@@ -28,6 +28,8 @@ const cleanup: { collection: string; id: number }[] = []
 
 type Role = NonNullable<User['role']>
 const users = new Map<Role, { user: User; email: string; token: string }>()
+let ownerUser: User
+let ownerToken = ''
 let draftPostId = 0
 let publishedPostId = 0
 let enquiryId = 0
@@ -79,6 +81,20 @@ describeHttp('P2 HTTP authorization (REST + GraphQL, real JWTs)', () => {
       )
       users.set(role, { user, email, token: await httpLogin(email) })
     }
+
+    // Disposable Organisation Owner fixture (trusted creation only; the
+    // `users.get('super-admin')` fixture above is an *additional* Super
+    // Administrator delegate, not the Owner).
+    const ownerEmail = emailFor('owner')
+    ownerUser = await track(
+      'users',
+      await payload.create({
+        collection: 'users',
+        data: { email: ownerEmail, password, role: 'super-admin', isOrganisationOwner: true },
+        overrideAccess: true,
+      }),
+    )
+    ownerToken = await httpLogin(ownerEmail)
 
     const draft = await track(
       'posts',
@@ -274,6 +290,150 @@ describeHttp('P2 HTTP authorization (REST + GraphQL, real JWTs)', () => {
 
     const anonPosts = await gql(undefined, `{ Posts(limit: 100) { docs { id } } }`)
     expect(anonPosts.data?.Posts?.docs?.map((d) => d.id)).not.toContain(draftPostId)
+  })
+
+  it('protects the Organisation Owner over REST from additional Super Administrators, Administrators and self-removal', async () => {
+    const additionalSuperToken = users.get('super-admin')!.token
+    const adminToken = users.get('admin')!.token
+    const patch = (token: string, body: object) =>
+      fetch(`${BASE}/api/users/${ownerUser.id}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json', ...auth(token) },
+        body: JSON.stringify(body),
+      })
+
+    // Additional Super Administrator: no modification, demotion,
+    // suspension or deletion of the Owner.
+    for (const body of [{ name: 'Nope' }, { role: 'admin' }, { isActive: false }]) {
+      expect((await patch(additionalSuperToken, body)).status).toBe(403)
+    }
+    expect(
+      (
+        await fetch(`${BASE}/api/users/${ownerUser.id}`, {
+          method: 'DELETE',
+          headers: auth(additionalSuperToken),
+        })
+      ).status,
+    ).toBe(403)
+
+    // Ordinary Administrator: likewise refused (account not even visible).
+    expect([403, 404]).toContain((await patch(adminToken, { name: 'Nope' })).status)
+
+    // The Owner themselves cannot demote, suspend or delete the account,
+    // nor strip the designation.
+    expect((await patch(ownerToken, { role: 'admin' })).status).toBe(403)
+    expect((await patch(ownerToken, { isActive: false })).status).toBe(403)
+    expect(
+      (
+        await fetch(`${BASE}/api/users/${ownerUser.id}`, {
+          method: 'DELETE',
+          headers: auth(ownerToken),
+        })
+      ).status,
+    ).toBe(403)
+    await patch(ownerToken, { isOrganisationOwner: false })
+
+    const stored = await payload.findByID({
+      collection: 'users',
+      id: ownerUser.id,
+      overrideAccess: true,
+    })
+    expect(stored.isOrganisationOwner).toBe(true)
+    expect(stored.role).toBe('super-admin')
+    expect(stored.isActive).not.toBe(false)
+    expect(
+      (await fetch(`${BASE}/api/users/${ownerUser.id}`, { headers: auth(ownerToken) })).status,
+    ).toBe(200)
+  })
+
+  it('lets the Owner manage additional Super Administrators over REST', async () => {
+    const delegateEmail = emailFor('owner-delegate')
+    const created = await fetch(`${BASE}/api/users`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...auth(ownerToken) },
+      body: JSON.stringify({ email: delegateEmail, password, role: 'editor' }),
+    })
+    expect(created.status).toBe(201)
+    const delegate = ((await created.json()) as { doc: { id: number } }).doc
+    cleanup.push({ collection: 'users', id: delegate.id })
+
+    const patchDelegate = (body: object) =>
+      fetch(`${BASE}/api/users/${delegate.id}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json', ...auth(ownerToken) },
+        body: JSON.stringify(body),
+      })
+    expect((await patchDelegate({ role: 'super-admin' })).status).toBe(200)
+    expect((await patchDelegate({ isActive: false })).status).toBe(200)
+    const login = await fetch(`${BASE}/api/users/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: delegateEmail, password }),
+    })
+    expect(login.status).toBe(403)
+    expect((await patchDelegate({ isActive: true })).status).toBe(200)
+    expect((await patchDelegate({ role: 'editor' })).status).toBe(200)
+    expect(
+      (
+        await fetch(`${BASE}/api/users/${delegate.id}`, {
+          method: 'DELETE',
+          headers: auth(ownerToken),
+        })
+      ).status,
+    ).toBe(200)
+  })
+
+  it('blocks Administrator Organisation Owner flag smuggling over REST', async () => {
+    const adminToken = users.get('admin')!.token
+    const smuggle = await fetch(`${BASE}/api/users`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...auth(adminToken) },
+      body: JSON.stringify({
+        email: emailFor('admin-smuggle-owner'),
+        password,
+        role: 'editor',
+        isOrganisationOwner: true,
+      }),
+    })
+    if (smuggle.status === 201) {
+      const body = (await smuggle.json()) as { doc: { id: number; isOrganisationOwner?: boolean } }
+      cleanup.push({ collection: 'users', id: body.doc.id })
+      expect(body.doc.isOrganisationOwner).not.toBe(true)
+    } else {
+      expect(smuggle.status).toBe(403)
+    }
+    const stored = await payload.find({
+      collection: 'users',
+      where: { isOrganisationOwner: { equals: true } },
+      limit: 100,
+      overrideAccess: true,
+    })
+    expect(stored.totalDocs).toBe(1)
+    expect(stored.docs[0]?.id).toBe(ownerUser.id)
+  })
+
+  it('exposes owner protection over GraphQL (query visibility and mutation refusal)', async () => {
+    const ownerQuery = `{ Users(limit: 100) { docs { id isOrganisationOwner role } } }`
+    type OwnerDoc = { id: number; isOrganisationOwner?: boolean }
+    const asOwner = await gql(ownerToken, ownerQuery)
+    const ownerDocs = (asOwner.data?.Users?.docs ?? []) as unknown as OwnerDoc[]
+    expect(ownerDocs.find((d) => d.id === ownerUser.id)?.isOrganisationOwner).toBe(true)
+
+    const asEditor = await gql(users.get('editor')!.token, ownerQuery)
+    const editorDocs = (asEditor.data?.Users?.docs ?? []) as unknown as OwnerDoc[]
+    expect(editorDocs.map((d) => d.id)).not.toContain(ownerUser.id)
+
+    // Additional Super Administrator mutation against the Owner: refused.
+    const mutation = `mutation { updateUser(id: ${ownerUser.id}, data: { name: "Nope" }) { id } }`
+    const asAdditionalSuper = await gql(users.get('super-admin')!.token, mutation)
+    expect(asAdditionalSuper.errors?.length ?? 0).toBeGreaterThan(0)
+
+    const stored = await payload.findByID({
+      collection: 'users',
+      id: ownerUser.id,
+      overrideAccess: true,
+    })
+    expect(stored.name).not.toBe('Nope')
   })
 
   it('revokes an already-issued session when the user is suspended (stale JWT)', async () => {
