@@ -18,7 +18,7 @@ This register records every inconsistency found between the approved baselines a
 ## Post-push hardening reconciliation (2026-12-13)
 
 The three rows formerly marked open above are now resolved by the approved
-engineering hardening milestone (branch `engineering/hardening-milestone`):
+engineering hardening milestone (branch `engineering/hardening-milestone`, merged into `main` via PR #4, merge commit `0a95b27`, 2026-12-14):
 
 - **BR-03 (navigation) - Implemented and automated-test verified.** The
   self-referencing Navigation collection is the source of truth for public

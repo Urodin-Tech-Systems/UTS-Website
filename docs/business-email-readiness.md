@@ -3,7 +3,7 @@
 Status: **prepared, not live.** No UTS domain has been selected or purchased,
 no mailboxes exist, and no email is sent with unverified identities. Live
 delivery, DNS changes and mailbox creation remain owner-approved future
-steps.
+steps. Confirmed unchanged at final close-out (2026-12-15): no domain, mailbox, DNS record or provider has been created or configured.
 
 ## Current architecture
 

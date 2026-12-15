@@ -6,6 +6,20 @@ Implementation: `src/access/` (roles, helpers, guards) and
 `src/collections/Users.ts`. Future content/enquiry/media collections must reuse
 these helpers; they must not invent parallel role checks.
 
+## Current status (2026-12-15)
+
+Stage 2A text below is preserved for traceability. The current model adds:
+content collections with the four-state editorial workflow, CMS navigation,
+audit history, and the permanent Organisation Owner above the five roles.
+Governance decisions DL-016/DL-017 and the ADR-0006 addenda are implemented
+and merged via PR #4 (merge commit `0a95b27`, CI passing). The final HTTP
+authorisation result is 12/12; the 8/8 figure in the hardening update below
+is the earlier 2026-12-13 snapshot. Owner provisioning: `pnpm create:admin`
+stamps the Owner on a fresh deployment; `pnpm provision:owner` designates an
+existing account or creates a new one when no Owner exists. See
+`docs/organisation-owner-runbook.md`. Production Owner provisioning is pending
+a production database.
+
 ## Roles
 
 | Role              | SRS authority                                                                                                                                   | Stage 2A meaning                                                             |
@@ -83,7 +97,7 @@ Publication rights (§3.4/§9.4) are deliberately **not** granted by any Stage
 2A helper: they must be decided when the content collections land, and
 `editor` must not silently gain publish rights then.
 
-## Open decisions for the Founder
+## Former open decisions for the Founder (all resolved — see hardening update below)
 
 These SRS points are genuinely under-specified; Stage 2A ships the
 conservative reading above (ADR-0006). Confirmation or change is requested:

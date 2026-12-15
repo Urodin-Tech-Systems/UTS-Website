@@ -46,8 +46,7 @@ account/role management is listed under Super Administrator (§3.2).
 
 ## Addendum (2026-12-13 hardening)
 
-Status of this ADR is unchanged (the admin/super-admin boundary still
-awaits Founder confirmation). The deferred items noted in Consequences
+Status of this ADR: implemented and merged via PR #4 (merge commit `0a95b27`). The admin/super-admin boundary is decided by the addenda below (DL-016/DL-017); the earlier pending-confirmation note in this addendum is superseded by Addendum 2. The deferred items noted in Consequences
 are superseded as follows: publication rights were decided and
 implemented with the content collections (editor/super-admin only, from
 In Review for editors); audit history (CMS-013) is implemented via the

@@ -26,3 +26,7 @@ The SRS requires automated checks before merging and deployment, and later a CI-
 ## Review Triggers
 
 Hosting decision, a need for scheduled dependency audits, or Actions pricing or policy changes.
+
+## Addendum (2026-12-13 hardening, merged 2026-12-14)
+
+The three-job structure is unchanged. The integration-and-build job additionally starts MinIO explicitly (`server /data --console-address ":9001"`, commit `67cd17e`), initialises the media bucket, builds the app, and runs the HTTP authorisation suite against a started production server on port 3001 so it cannot pass by skipping. The e2e job applies migrations (`NODE_ENV=production pnpm payload migrate`, commit `ff4e162`) and runs Playwright with `PORT`/`E2E_BASE_URL` aligned on 3001. No deployment job exists; ADR-0003 still governs hosting.
