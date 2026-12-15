@@ -1,5 +1,16 @@
 # Final acceptance verification — Organisation Owner governance & guided CMS testing
 
+> **Superseded in part — read the final close-out first.** Sections 1–10 below
+> are the historical snapshot as at 2026-12-13 evening: at that time nothing
+> had been pushed or merged, the local database had no designated real
+> Organisation Owner, and the test totals and ports recorded were those of
+> that run. Those statements describe that date, not the current state.
+> Section 11 (2026-12-15) supersedes them: the local Owner was designated
+> and verified, PR #4 was merged into `main` (merge commit `0a95b27`,
+> 2026-12-14), CI corrections were applied, and final verification results
+> are recorded there. The historical sections are preserved unchanged for
+> traceability.
+
 Date: 2026-12-13 · Branch: `engineering/hardening-milestone`
 Base commits: `be15710` (security and CMS hardening), `ff94883` (portfolio,
 governance, email readiness and interactive experience). This milestone adds
@@ -194,3 +205,82 @@ claim. Operator checklist remains in `docs/business-email-readiness.md`.
    `docs/business-email-readiness.md`); Turnstile credentials if desired.
 6. Approve the push + hosted CI phase (next milestone). Until then the
    site remains `noindex` and undeployed.
+
+## 11. Final close-out (2026-12-15) — supersedes §§1, 3, 5, 9 and 10 above where they conflict
+
+This section records the final state after the work described above. Dates
+and counts below were checked against the repository at `0a95b27` and the
+merged PR history; the historical sections above were not edited.
+
+### Repository and merge
+
+- PR #4 (`engineering/hardening-milestone` → `main`) merged 2026-12-14,
+  merge commit `0a95b27cdf9507ed25b8497dd7a7c60e94e518d7` ("feat: final
+  hardening and Organisation Owner close-out"). Local `main` and
+  `origin/main` both point at this commit.
+- CI corrections merged with/after the hardening work: MinIO started
+  explicitly with the `server /data` command (commit `67cd17e`), and
+  Playwright/server port alignment on port 3001 with explicit migration
+  application in the e2e job (commit `ff4e162`). GitHub Actions passed on
+  the merged `main`. These corrections supersede the port usage in §3/§5
+  above (ports 3000/3100 in that snapshot).
+- No production deployment was performed. No hosting, DNS or email
+  configuration exists. The `noindex` launch gate remains in place.
+
+### Organisation Owner (supersedes §1 "owner action required" and §10 item 1)
+
+- The Owner implementation is complete and merged: `pnpm create:admin`
+  stamps `isOrganisationOwner` on a fresh deployment; `pnpm provision:owner`
+  designates an existing account or provisions a new one when no Owner
+  exists and refuses if one does; `pnpm reset:owner-password` resets only
+  the existing Owner's password and cannot transfer ownership. CMS Users
+  list/form now identifies the Owner (display only; enforcement is
+  server-side). See `docs/organisation-owner-runbook.md`.
+- Local resolution of §1: the existing local development Super
+  Administrator account was designated as Organisation Owner via the
+  trusted `pnpm provision:owner` path (designation of an existing account,
+  not creation of a new account) and verified in the CMS. Exactly one
+  Owner was confirmed in the local database and the
+  `organisation-owner.provisioned` audit record was written. Account
+  email, identifiers and credentials are not recorded in this repository.
+- Production Owner provisioning remains pending: it must be performed
+  against the production database at launch by the same runbook procedure.
+  The local designation does not carry over.
+
+### Final verification results (supersede §3 totals)
+
+Later verification, after the Owner implementation and the additional
+access/audit tests merged in PR #4:
+
+| Check                                  | Result                                                                   |
+| -------------------------------------- | ------------------------------------------------------------------------ |
+| TypeScript (`pnpm typecheck`)          | 0 errors                                                                 |
+| ESLint (`pnpm lint`)                   | 0 errors, 21 pre-existing warnings                                       |
+| Prettier (`pnpm format:check`)         | passed                                                                   |
+| Unit tests (`pnpm test:unit`)          | 58 passed (7 files, including `tests/unit/audit.spec.ts`)                |
+| Integration (`pnpm test:int`)          | 47 passed; the 12 HTTP-authorisation tests skip locally without a server |
+| HTTP authorisation (production server) | 12/12 passed (`tests/int/http-authz.int.spec.ts`, port 3001)             |
+| Playwright e2e                         | 13 passed (9 smoke + 4 rate-limit)                                       |
+| GitHub Actions on merged `main`        | passed, including the explicit HTTP-authorisation and e2e jobs           |
+
+The §3 totals (55 unit / 39 integration / 8 HTTP) were correct for the
+2026-12-13 snapshot but predate the owner-provisioning, audit and expanded
+HTTP suites merged in PR #4; they are retained above as historical record
+only and must not be cited as the final results.
+
+### Outstanding (supersedes §10 items 1, 3 and 6)
+
+1. Production: provision the Organisation Owner in the production database,
+   apply production migrations, and repeat CMS login/administration
+   acceptance there. None of this has been done; there is no production
+   environment yet.
+2. Delete retained disposable local test accounts when local repeat-testing
+   is finished (operational housekeeping, not a launch blocker).
+3. Business email domain/provider and booking of hosting/DNS remain owner
+   decisions at launch (`docs/business-email-readiness.md`, DL-007).
+   Node runtime alignment (local v24.19.0 vs declared engines) remains an
+   operator note; no versions were changed.
+
+Current status, in one line: development complete; CMS/governance hardening
+complete and merged with CI passing; local Owner designated and verified;
+production deployment and public launch pending; `noindex` retained.

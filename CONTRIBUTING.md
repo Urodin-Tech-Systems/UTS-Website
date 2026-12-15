@@ -60,4 +60,4 @@ Architecture changes must be recorded as Architecture Decision Records under `do
 
 ## Current Project Stage
 
-The documentation baseline and application foundation are in place (Next.js, Payload CMS, PostgreSQL, Tailwind, tests and CI). The CMS content model and the public website are not built yet; see the Project Status section of `README.md`.
+Development is complete and merged into `main` (PR #4, merge commit `0a95b27`): the public website, CMS content collections, access control, editorial workflow, CMS navigation, enquiries, rate limiting and CI are implemented and verified. Local Organisation Owner designation is complete and verified. Production deployment and production Owner provisioning are pending. See the Project Status section of `README.md`.

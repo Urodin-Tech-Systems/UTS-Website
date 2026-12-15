@@ -1,5 +1,16 @@
 ﻿# Engineering Hardening Verification Report â€” 2026-12-13
 
+> **Historical snapshot — superseded in part.** This report records the
+> 2026-12-13 local hardening run as it stood on that date (branch-local, not
+> yet pushed). It remains accurate as a record of that run, including its
+> point-in-time test totals (unit 49→53, HTTP 8/8) and local ports. For the
+> final state — Organisation Owner designation, PR #4 merge (`0a95b27`,
+> 2026-12-14), CI corrections, and final totals (unit 58, integration 47
+> passed + 12 HTTP-gated, HTTP 12/12, ESLint 0 errors / 21 warnings) — see
+> §11 of `docs/verification-2026-12-13-final-acceptance.md` (2026-12-15).
+> Statements below such as "no commits were made", "no push was made" and
+> "hosted CI has not been executed" describe 2026-12-13 only.
+
 Branch: `engineering/hardening-milestone` (baseline `origin/main` `c3d3e6b`).
 No commits were made during this exercise; nothing was pushed, merged or
 deployed. Local runtime: Node `v24.19.0` (pnpm prints an engine warning â€”

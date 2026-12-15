@@ -1,5 +1,28 @@
 ﻿# Organisation Owner runbook — establishing and managing the permanent Owner
 
+## Current status (2026-12-15)
+
+- Implementation complete and merged into `main` via PR #4 (merge commit
+  `0a95b27`, 2026-12-14): `pnpm provision:owner`, `pnpm reset:owner-password`,
+  CMS Owner identification (Users list column and form banner), and
+  server-side enforcement are in place and covered by
+  `tests/int/owner-provisioning.int.spec.ts` and
+  `tests/int/http-authz.int.spec.ts` (12/12 HTTP authorisation).
+- Local development: completed. The existing local development Super
+  Administrator account was designated as the Organisation Owner using the
+  designation path in §1/`pnpm provision:owner` (an existing account was
+  designated; no new account was created for this), verified in the CMS.
+  Exactly one Owner was confirmed and the `organisation-owner.provisioned`
+  audit record was written. The account email, identifiers and credentials
+  are not recorded in this repository.
+- Production: pending. No production database exists yet. At launch, run
+  the same operator procedure against the production database (§1) before
+  the admin URL is reachable; the local designation does not carry over.
+- Scripts behave as follows: `pnpm provision:owner` designates an existing
+  account, or provisions a new one when no Owner exists, and refuses if an
+  Owner already exists. `pnpm reset:owner-password` resets the existing
+  Owner's password only; it cannot create, transfer or replace ownership.
+
 This is the operational answer to "how do I make my permanent Organisation
 Owner account, and manage everyone else around it?" Read this page; you do
 not need to read code.

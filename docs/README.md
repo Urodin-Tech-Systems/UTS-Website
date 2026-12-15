@@ -16,6 +16,13 @@ See `baseline/README.md` for the edits made when these were incorporated and the
 - `baseline-review.md`: inconsistencies found in the baselines and how each is handled.
 - `development-setup.md`: Windows set-up, daily commands and troubleshooting.
 - `decision-log.md`: project-owner decisions affecting content, scope and implementation.
+- `access-control.md`: current CMS roles, Organisation Owner model and enforcement.
+- `organisation-owner-runbook.md`: operator procedure for Owner provisioning and password recovery.
+- `business-email-readiness.md`: email notification boundary and DNS checklist (prepared, not live).
+- `product-content-assets.md`: provenance of product screenshots and illustrative imagery.
+- `verification-2026-12-13-hardening.md`: historical 2026-12-13 hardening snapshot (superseded in part by the final close-out).
+- `verification-2026-12-13-final-acceptance.md`: 2026-12-13 acceptance snapshot plus the superseding final close-out section (2026-12-15).
+- `portfolio-achievement-2026-12-13-hardening.md`: point-in-time portfolio evidence record dated 2026-12-13.
 
 The Corporate Business Plan 2027–2030 is an internal governing document and is intentionally not stored in this public repository. Use only approved, evidence-supported public-facing content derived from it.
 
@@ -27,6 +34,7 @@ The Corporate Business Plan 2027–2030 is an internal governing document and is
 - `decisions/0003-domain-hosting-and-provider-commitments.md`
 - `decisions/0004-development-environment-and-tooling.md`
 - `decisions/0005-continuous-integration.md`
+- `decisions/0006-cms-roles-and-access-control.md`
 
 ## Document Governance
 

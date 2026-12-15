@@ -1,5 +1,14 @@
 ﻿# Portfolio Achievement Evidence - UTS Website Engineering Hardening
 
+> **Status update (2026-12-15):** the milestone described below as
+> branch-local and "not yet merged/pushed/deployed" was subsequently merged
+> into `main` as PR #4 (merge commit `0a95b27`, 2026-12-14) with CI passing,
+> after the MinIO startup and Playwright port/migration CI corrections.
+> Test totals in this record are the 2026-12-13 snapshot (unit 49, HTTP 8/8);
+> final totals are in §11 of `docs/verification-2026-12-13-final-acceptance.md`.
+> No production deployment followed the merge. This document is retained as
+> the dated evidence record; read it in that sense.
+
 Recorded 2026-12-13 under the standing milestone-documentation requirement.
 This is evidence for a future deliberate CV/LinkedIn update; it is not a
 rewritten CV or profile.
@@ -10,7 +19,8 @@ rewritten CV or profile.
   (Next.js, Payload CMS, PostgreSQL).
 - **Milestone:** Post-launch engineering hardening and deployment readiness
   (branch `engineering/hardening-milestone`, baseline `origin/main` `c3d3e6b`;
-  implementation complete locally, not yet merged/pushed/deployed).
+  implementation complete locally at the time of recording; merged into
+  `main` via PR #4 on 2026-12-14 — see status update above).
 
 ## Engineering problem addressed
 
@@ -91,7 +101,7 @@ HTTP/GraphQL security testing, E2E burst testing, CI service orchestration
 ## Suitability for CV / LinkedIn
 
 Yes, with accurate framing (direction/ownership plus supervised
-agent-assisted implementation; branch-local completion, not a production
+agent-assisted implementation; merged hardening milestone, not a production
 deployment). Suggested one-line claim: "Hardened a Next.js/Payload corporate
 CMS for deployment: HTTP/GraphQL authorization and stale-session tests,
 database-backed rate limiting, clean-database migration and first-admin

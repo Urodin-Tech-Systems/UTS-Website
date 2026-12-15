@@ -57,10 +57,8 @@ $b = New-Object byte[] 48
 # Start PostgreSQL only (default)
 docker compose up -d
 
-# Start PostgreSQL + MinIO (S3-compatible storage, now works without Docker Hub auth)
-docker compose --profile storage up -d
-
-# Start PostgreSQL + LocalStack (S3-compatible storage, working alternative)
+# Start PostgreSQL + both local S3 services (MinIO and LocalStack are both
+# in the storage profile; select one via S3_ENDPOINT in .env)
 docker compose --profile storage up -d
 
 docker compose ps
@@ -79,7 +77,7 @@ pnpm install
 pnpm dev
 ```
 
-Open <http://localhost:3000>. The placeholder home page should appear. The CMS is at <http://localhost:3000/admin>.
+Open <http://localhost:3000>. The public home page should appear. The CMS is at <http://localhost:3000/admin>.
 
 ## 6. Create the first administrator (Super Administrator)
 
@@ -92,7 +90,7 @@ pnpm create:admin
 Remove-Item Env:ADMIN_PASSWORD
 ```
 
-The script creates a **Super Administrator**, refuses short passwords and existing emails, refuses to run once a Super Administrator already exists, and never prints the password. Further accounts are created inside the CMS by a signed-in Super Administrator (or an Administrator, for non-super roles). Then sign in at <http://localhost:3000/admin>.
+The script creates a **Super Administrator** and stamps it as the Organisation Owner (isOrganisationOwner: true), refuses short passwords and existing emails, refuses to run once a Super Administrator already exists, and never prints the password. Further accounts are created inside the CMS by a signed-in Super Administrator (or an Administrator, for non-super roles). Then sign in at <http://localhost:3000/admin>.
 
 **Appointing additional Super Administrators (2026-12-13 governance decisions).** `create:admin` provisions the permanent **Organisation Owner** â€” the single protected account (flagged `isOrganisationOwner`, also a Super Administrator) that can never be deleted, suspended, demoted or modified by any other administrator, and whose designation cannot be removed or duplicated. Additional Super Administrators are revocable delegates: the Owner (or another Super Administrator, for non-owner accounts) can create/appoint them in the CMS (`/admin` locally; `/admin` on the deployed domain in production), and the Owner can demote, suspend, reactivate or delete them. An Administrator (delegated operational role) cannot assign the Super Administrator role or manage Super Administrator accounts. Guards refuse self-deletion and demotion/deletion/suspension of the last active Super Administrator. No public registration exists, and no script change is needed to appoint additional Super Administrators â€” do not reuse `create:admin` for this, as it correctly refuses to run once a Super Administrator exists. For an existing deployment whose first account predates the owner flag, stamp it once through the trusted local provisioning path (pnpm provision:owner with OWNER_EMAIL and OWNER_PROVISIONING_CONFIRM=PROVISION_ORGANISATION_OWNER, operator database access only; see docs/organisation-owner-runbook.md for the full workflow, CMS identification, delegate management and password recovery), then verify in the CMS that the flag is set; never expose this as a public endpoint.
 
@@ -141,20 +139,43 @@ Run `pnpm generate:types` and `pnpm generate:importmap` after changing collectio
 - **Files saved with a BOM:** in VS Code the status bar must show `UTF-8` (not `UTF-8 with BOM`). `.editorconfig` expects plain UTF-8.
 - **MinIO image pull fails (Docker Hub rate limit):** The project now uses `elestio/minio:latest` which pulls without authentication. If issues persist, use LocalStack as a working alternative: ensure LocalStack S3 variables are uncommented in `.env` and run `docker compose --profile storage up -d`. MinIO is optional â€” without S3 storage, Payload uses local filesystem storage.
 
-## 10. Known limits at this stage
+## 10. Current implementation status and known limits
 
-- CMS roles and server-side access control are implemented (Stage 2A â€” see `docs/access-control.md`); content collections, publication workflow, navigation and media are not built yet, so Editor/Author/Enquiry Manager rights beyond own-profile access arrive with those stages.
-- Media upload uses local filesystem by default. MinIO (S3-compatible) is available via `docker compose --profile storage up -d` using the `elestio/minio:latest` image (no Docker Hub auth required). LocalStack provides a working S3-compatible alternative via the same command and is used in CI testing. Production uses Cloudflare R2 via the S3-compatible storage plugin (see ADR-0002).
-- The database schema is applied automatically in development. Controlled migrations are introduced before any production deployment.
-- Production container build and deployment are not defined yet (see ADR-0003).
+Development is complete and merged into `main` (PR #4, merge commit
+`0a95b27`, 2026-12-14). The following replaces earlier stage-by-stage
+limitations that are no longer current:
 
-## 11. Post-hardening status (2026-12-13) - supersedes section 10 bullets
+- CMS roles and server-side access control, content collections, the
+  four-state editorial workflow, CMS-driven navigation, media and
+  enquiries are implemented and covered by unit, integration, HTTP and
+  E2E tests (see `docs/access-control.md`). This supersedes the former
+  "not built yet" bullets for this section.
+- Media upload uses the Payload S3-compatible storage plugin when the
+  `S3_*` variables are set, and local filesystem storage otherwise. The
+  `storage` Compose profile starts both MinIO and LocalStack; configure
+  exactly one of them in `.env` (`S3_ENDPOINT` port 9000 for MinIO, 4566
+  for LocalStack). Production object storage (Cloudflare R2 candidate,
+  ADR-0002) is not provisioned yet.
+- The database schema is pushed automatically only in development/test.
+  Controlled migrations exist in `src/migrations/` and were verified on
+  a clean database; production must run them explicitly (section 11).
+- Production container build and deployment are not defined yet
+  (ADR-0003), and no deployment has been performed. The `noindex` launch
+  gate remains in place.
+- CMS login and administration acceptance testing was completed locally
+  (2026-12-13). It must be repeated against the production environment
+  at launch; that production step remains outstanding.
+- Known limiter limitation: rate-limit consuming is find-then-update,
+  not fully atomic under high concurrency (see section 11).
+
+## 11. Production path, Owner provisioning and HTTP test notes
 
 - CMS roles/access control, content collections, four-state editorial
   workflow, CMS-driven navigation, media (S3-compatible) and enquiries are
   implemented and covered by unit, integration, HTTP and E2E tests. See
   `docs/access-control.md`, `docs/baseline-review.md` (hardening
-  reconciliation) and `docs/verification-2026-12-13-hardening.md`.
+  reconciliation) `docs/verification-2026-12-13-hardening.md` (historical snapshot) and
+  `docs/verification-2026-12-13-final-acceptance.md` §11 (final close-out).
 - **CMS administration route:** local `http://localhost:3000/admin`
   (or the configured dev port); deployed: `/admin` on the configured
   domain. There is no public administrator registration.
@@ -168,9 +189,10 @@ Run `pnpm generate:types` and `pnpm generate:importmap` after changing collectio
   run `pnpm create:admin`, then remove the variables
   (`Remove-Item Env:ADMIN_PASSWORD`). The script refuses duplicates and
   refuses to run once a Super Administrator exists. Never commit
-  credentials or print them. Full CMS login acceptance testing is a
-  pre-deployment activity; no production credentials are configured by
-  this repository.
+  credentials or print them. Full CMS login acceptance testing was
+  completed locally; repeat it in production at launch. On a fresh
+  database `pnpm create:admin` also stamps the Organisation Owner
+  designation. No production credentials are configured by this repository.
 - **HTTP authorization tests** require a running production server:
   set `E2E_BASE_URL` (e.g. `http://localhost:3001`), start `pnpm start`
   on that port, then run
